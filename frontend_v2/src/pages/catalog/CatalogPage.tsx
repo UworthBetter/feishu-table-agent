@@ -1,24 +1,42 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { CatalogResponse, ExternalSuppliersResponse, QualityFlag, RulesResponse } from '../../api/types'
-import { CountUp } from '../../components/ui/CountUp'
 import { ToastStack, type ToastMsg } from '../../components/ui/Toast'
 import { useApi } from '../../hooks/useApi'
 import { CatalogTablePanel } from './CatalogTablePanel'
 import { ExternalPricePanel } from './ExternalPricePanel'
 import { RulesPanel } from './RulesPanel'
+import { CatalogGraph } from './graph/CatalogGraph'
+import type { IssueFilter } from './graph/model'
 
 type TabKey = 'catalog' | 'external' | 'rules'
+type ViewMode = 'graph' | 'table'
 
 export function CatalogPage() {
   const [sp, setSp] = useSearchParams()
   const rawTab = sp.get('tab')
-  const activeTab: TabKey = rawTab === 'external' || rawTab === 'rules' ? rawTab : 'catalog'
+  const rawItemId = sp.get('item_id')
+  const rawQuery = sp.get('q') ?? ''
+  const hasTraceParam = Boolean((rawItemId && /^d+$/.test(rawItemId)) || rawQuery)
 
+  const activeTab: TabKey = hasTraceParam
+    ? 'catalog'
+    : rawTab === 'external' || rawTab === 'rules'
+      ? rawTab
+      : 'catalog'
+
+  const [viewMode, setViewMode] = useState<ViewMode>(
+    sp.get('view') === 'table' && !hasTraceParam ? 'table' : 'graph',
+  )
   const [qualityFilterOverride, setQualityFilterOverride] = useState<QualityFlag | ''>('')
+  const [issueSeed, setIssueSeed] = useState<{ filter: IssueFilter; seq: number } | undefined>(undefined)
   const [filterTriggerSeq, setFilterTriggerSeq] = useState(0)
   const [toasts, setToasts] = useState<ToastMsg[]>([])
+
+  useEffect(() => {
+    if (hasTraceParam) setViewMode('graph')
+  }, [hasTraceParam])
 
   const toast = useCallback((tone: ToastMsg['tone'], text: string) => {
     const id = Date.now() + Math.random()
@@ -41,14 +59,25 @@ export function CatalogPage() {
 
   const setTab = (tab: TabKey) => {
     const next = new URLSearchParams(sp)
+    next.delete('item_id')
+    next.delete('q')
     if (tab === 'catalog') next.delete('tab')
     else next.set('tab', tab)
     setSp(next, { replace: true })
   }
 
-  const jumpToAnomalyCatalog = () => {
+  const switchView = (mode: ViewMode) => {
+    setViewMode(mode)
+    const next = new URLSearchParams(sp)
+    if (mode === 'table') next.set('view', 'table')
+    else next.delete('view')
+    setSp(next, { replace: true })
+  }
+
+  const triggerIssue = (f: IssueFilter, qf: QualityFlag | '') => {
     setTab('catalog')
-    setQualityFilterOverride('ocr_price_anomaly')
+    setIssueSeed((prev) => ({ filter: f, seq: (prev?.seq ?? 0) + 1 }))
+    setQualityFilterOverride(qf)
     setFilterTriggerSeq((s) => s + 1)
   }
 
@@ -56,106 +85,109 @@ export function CatalogPage() {
   const extMeta = overview.data?.externalMeta
   const rulesData = overview.data?.rulesData
   const anomalyCount = catMeta?.quality_counts.ocr_price_anomaly ?? 0
+  const unitMissingCount = catMeta?.quality_counts.unit_missing ?? 0
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* 顶部标题 */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-[10.5px] uppercase tracking-[0.3em] text-glow-cyan/80">
-            <span className="font-mono">Page 04</span>
-            <span className="h-px w-8 bg-gradient-to-r from-glow-cyan/60 to-transparent" />
-            <span>Contracts &amp; Rules</span>
-          </div>
-          <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-wide text-gradient">
-            合同价目与管控规则库
-          </h1>
-          <p className="mt-1 text-[12.5px] text-ink-500">
-            机动车招标与非机动车签约价目全文检索、异常价目拦截清单、合同外市场比价及业务管控阈值配置
-          </p>
+    <div className="flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="text-[22px] font-semibold tracking-wide text-gradient">零件与报价全景图</h1>
+          {catMeta && (
+            <div className="flex items-center gap-2 text-[12px] text-ink-400">
+              <span>
+                共 <b className="font-mono text-ink-100">{catMeta.total.toLocaleString()}</b> 条合同价目
+              </span>
+              {anomalyCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => triggerIssue('ocr_price_anomaly', 'ocr_price_anomaly')}
+                  className="rounded-md bg-state-critical/15 px-2 py-0.5 font-mono text-[11px] text-state-critical hover:bg-state-critical/25"
+                >
+                  价格存疑 {anomalyCount}
+                </button>
+              )}
+              {unitMissingCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => triggerIssue('unit_missing', 'unit_missing')}
+                  className="rounded-md bg-state-warn/15 px-2 py-0.5 font-mono text-[11px] text-state-warn hover:bg-state-warn/25"
+                >
+                  缺单位 {unitMissingCount}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* 3 标签导航 */}
-        <div className="glass flex items-center gap-1 p-1.5">
-          {(
-            [
-              ['catalog', `合同与招标价目${catMeta ? ` (${catMeta.total})` : ''}`],
-              ['external', `合同外市场比价${extMeta ? ` (${extMeta.total})` : ''}`],
-              ['rules', `管控规则与分工${rulesData ? ` (${rulesData.rules.length})` : ''}`],
-            ] as [TabKey, string][]
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              className={`rounded-xl px-4 py-2 text-[12.5px] font-medium transition-colors ${
-                activeTab === key
-                  ? 'bg-gradient-to-b from-glow-azure/30 to-glow-azure/10 text-ink-100 ring-1 ring-glow-cyan/30'
-                  : 'text-ink-500 hover:text-ink-200'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {activeTab === 'catalog' && (
+            <div className="glass flex items-center gap-1 p-1">
+              {(
+                [
+                  ['graph', '全景图'],
+                  ['table', '列表'],
+                ] as [ViewMode, string][]
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => switchView(m)}
+                  className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                    viewMode === m
+                      ? 'bg-glow-cyan/20 text-glow-cyan ring-1 ring-glow-cyan/35'
+                      : 'text-ink-400 hover:text-ink-100'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="glass flex items-center gap-1 p-1">
+            {(
+              [
+                ['catalog', `合同与招标价目${catMeta ? ` (${catMeta.total})` : ''}`],
+                ['external', `合同外市场比价${extMeta ? ` (${extMeta.total})` : ''}`],
+                ['rules', `管控规则与分工${rulesData ? ` (${rulesData.rules.length})` : ''}`],
+              ] as [TabKey, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`rounded-lg px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                  activeTab === key
+                    ? 'bg-gradient-to-b from-glow-azure/30 to-glow-azure/10 text-ink-100 ring-1 ring-glow-cyan/30'
+                    : 'text-ink-500 hover:text-ink-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* 顶部真实数据 KPI 摘要条 */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => {
-            setTab('catalog')
-            setQualityFilterOverride('')
-            setFilterTriggerSeq((s) => s + 1)
-          }}
-          className="glass glass-hover px-5 py-4 text-left"
-        >
-          <div className="text-[11px] tracking-[0.14em] text-ink-500">合同与招标价目总数</div>
-          <div className="mt-1.5 text-[28px] font-semibold leading-none text-ink-100">
-            <CountUp value={catMeta?.total ?? 0} />
-            <span className="ml-1.5 text-[12px] font-normal text-ink-500">条</span>
-          </div>
-          <div className="mt-1.5 text-[11px] text-ink-500">
-            {catMeta ? `${catMeta.suppliers.length} 个目录来源 · ${catMeta.categories.length} 个车型大类` : '加载中…'}
-          </div>
-        </button>
-
-        <button type="button" onClick={jumpToAnomalyCatalog} className="glass glass-hover px-5 py-4 text-left">
-          <div className="text-[11px] tracking-[0.14em] text-ink-500">识别异常价目·自动拦截</div>
-          <div className="mt-1.5 text-[28px] font-semibold leading-none text-state-critical">
-            <CountUp value={anomalyCount} />
-            <span className="ml-1.5 text-[12px] font-normal text-ink-500">条</span>
-          </div>
-          <div className="mt-1.5 text-[11px] text-ink-300">点击直达异常价目清单核查 →</div>
-        </button>
-
-        <button type="button" onClick={() => setTab('external')} className="glass glass-hover px-5 py-4 text-left">
-          <div className="text-[11px] tracking-[0.14em] text-ink-500">合同外市场比价缓存</div>
-          <div className="mt-1.5 text-[28px] font-semibold leading-none text-glow-cyan">
-            <CountUp value={extMeta?.total ?? 0} />
-            <span className="ml-1.5 text-[12px] font-normal text-ink-500">条</span>
-          </div>
-          <div className="mt-1.5 text-[11px] text-ink-500">仅保留带真实报价与来源链接的记录</div>
-        </button>
-
-        <button type="button" onClick={() => setTab('rules')} className="glass glass-hover px-5 py-4 text-left">
-          <div className="text-[11px] tracking-[0.14em] text-ink-500">生效业务管控规则</div>
-          <div className="mt-1.5 text-[28px] font-semibold leading-none text-state-good">
-            <CountUp value={rulesData?.rules.length ?? 0} />
-            <span className="ml-1.5 text-[12px] font-normal text-ink-500">条</span>
-          </div>
-          <div className="mt-1.5 text-[11px] text-ink-500">
-            {rulesData ? `已留存 ${rulesData.audit_logs.length} 条变更审计记录` : '加载中…'}
-          </div>
-        </button>
-      </div>
-
-      {/* 主内容区 */}
-      {activeTab === 'catalog' && (
-        <CatalogTablePanel initialQualityFilter={qualityFilterOverride} filterTriggerSeq={filterTriggerSeq} />
+      {activeTab === 'catalog' && viewMode === 'graph' && (
+        <div className="h-[calc(100vh-195px)] min-h-[640px]">
+          <CatalogGraph
+            issueSeed={issueSeed}
+            onToast={toast}
+            onDataChanged={() => overview.reload()}
+          />
+        </div>
       )}
+
+      {activeTab === 'catalog' && viewMode === 'table' && (
+        <CatalogTablePanel
+          initialQualityFilter={qualityFilterOverride}
+          filterTriggerSeq={filterTriggerSeq}
+        />
+      )}
+
       {activeTab === 'external' && <ExternalPricePanel />}
+
       {activeTab === 'rules' && (
         overview.loading && !rulesData ? (
           <div className="glass grid min-h-[280px] place-items-center text-[13px] text-ink-300">

@@ -31,6 +31,10 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 | `POST` | `/api/v2/changes/preview` | 确定性生成组织/车辆/规则变更预览草稿（返回与 `pending_drafts` 同构的 `draft`） |
 | `POST` | `/api/v2/changes/{draft_id}/commit` | 一键提交预览草稿落库并写审计日志 |
 | `GET` | `/api/v2/catalog` | 1,950 条机动车/非机动车全量合同价目检索（FTS5 + 过滤） |
+| `GET` | `/api/v2/catalog/graph` | 全量价目（含核价引用次数）+ 主责分工，供「零件与报价全景图」 |
+| `GET` | `/api/v2/catalog/{item_id}` | 单条价目详情 + 引用该价目的核价明细 + 人工修改记录 |
+| `POST` | `/api/v2/catalog` | 人工新增零件价目（同步 FTS 与 `quality_flag`，写修改记录） |
+| `PUT` | `/api/v2/catalog/{item_id}` | 人工修改单价 / 规格 / 单位 / 供应商 / 车型大类（同步 FTS 与 `quality_flag`） |
 | `GET` | `/api/v2/suppliers/external` | 合同外联网比价缓存库查询 |
 | `GET` | `/api/v2/rules` | 读取全部业务规则阈值与变更审计日志 |
 | `PUT` | `/api/v2/rules` | 修改单个或多个规则阈值并自动记录审计日志 |
@@ -495,6 +499,41 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
   ]
 }
 ```
+
+### 6.1.1 零件与报价全景图数据：`GET /api/v2/catalog/graph`
+
+一次返回全部 `catalog_items` 真实行（字段同 6.1，另含 `updated_at`、`manual_edited`、`ref_count`=被核价明细引用次数），
+以及 `supplier_routing`（非机动车车型大类 → 主责供应商）、`quality_counts`、`motor_supplier`。
+
+### 6.1.2 单条价目追溯：`GET /api/v2/catalog/{item_id}`
+
+返回 `item`、`references`（最近 20 条引用该价目的核价明细：`order_id / vehicle_id / created_at / traffic_light / declared_unit_fen / catalog_unit_fen / overprice_fen`）
+与 `audit_logs`（`catalog_audit_logs` 人工新增 / 修订记录，含 `before` / `after` 快照）。不存在返回 404。
+
+### 6.1.3 人工新增价目：`POST /api/v2/catalog`
+
+```json
+{"source_type": "nonmotor", "supplier": "雪雪", "vehicle_category": "三轮车", "part_name": "外胎",
+ "spec": "300-12", "brand": "", "unit": "条", "unit_price_yuan": 85, "price_verified": false, "note": "补录"}
+```
+
+- 机动车（`motor`）签约方固定为「机动车招标目录」；非机动车须为现有签约方之一，否则 422。
+- 同目录、同签约方、同车型大类、同名同规格已存在时返回 409。
+- `contract_no` 取该签约方现有主合同号；`source_row / page_no` 置空；`in_scope` 缺省按 `supplier_routing` 推断。
+- `quality_flag` 按与 ETL 相同口径重新判定：缺价或明显识别错位 → `ocr_price_anomaly`；缺单位 → `unit_missing`；否则 `ok`。
+  `price_verified=true` 表示已人工核对原件，跳过「价格偏高」类启发式判定。
+- FTS5 索引由 `catalog_items_ai` 触发器同步写入，返回体 `fts_indexed` 为回读确认结果。
+
+### 6.1.4 人工修改价目：`PUT /api/v2/catalog/{item_id}`
+
+请求体字段均可选：`supplier / vehicle_category / part_name / spec / brand / unit / unit_price_yuan / in_scope / price_verified / note`。
+只写入实际变化的字段，返回 `changed`（字段列表）、`before`（修改前快照）与最新 `item`。
+
+- 显式传 `"unit_price_yuan": null` 表示清空单价（将被判为 `ocr_price_anomaly`，核价时拦截）。
+- 非机动车改签约方时合同号随之切换，原页码 / 行号置空（原出处保留在修改记录 `before` 中）；`in_scope` 随分工规则重新推断。
+- 机动车招标目录条目不可改签约方（422）。
+- FTS5 由 `catalog_items_au` 触发器同步删旧写新；已完成核价单保留当时的价格快照，不受修改影响。
+- 两个写接口均作用于 `db_mode` 当前激活的库（正式库 / 演示库）。
 
 ### 6.2 合同外联网比价库：`GET /api/v2/suppliers/external`
 

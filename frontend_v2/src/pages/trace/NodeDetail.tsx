@@ -17,7 +17,7 @@ import {
   type StepKey,
 } from './model'
 import { StepIcon } from './StepIcon'
-import { JumpLinks } from './JumpLinks'
+import { CatalogTraceLink, JumpLinks } from './JumpLinks'
 import { ApprovePanel } from './ApprovePanel'
 import { AlertList, VerdictBanner } from './Alerts'
 import { useTechMode } from './techMode'
@@ -145,9 +145,21 @@ function LineCard({ l, showMeta = true, tech }: { l: OrderLine; showMeta?: boole
         </div>
       )}
       {l.note ? <p className="mt-2 text-[11px] leading-relaxed text-ink-500">{String(l.note)}</p> : null}
+      {(l.catalog_item_id || CATALOG_SOURCES.has(l.match_source ?? '')) && (
+        <div className="mt-2 flex justify-end">
+          <CatalogTraceLink
+            itemId={l.catalog_item_id}
+            query={[l.raw_part_name, l.raw_spec].filter(Boolean).join(' ')}
+            blocked={l.match_source === 'anomaly_blocked' || m?.quality_flag === 'ocr_price_anomaly'}
+          />
+        </div>
+      )}
     </div>
   )
 }
+
+/** 价格依据来自合同 / 招标价目库的明细来源（市场联网比价不在价目库内） */
+const CATALOG_SOURCES = new Set(['contract_catalog', 'cross_supplier', 'anomaly_blocked'])
 
 /* ---------------- 主体 ---------------- */
 interface Props {

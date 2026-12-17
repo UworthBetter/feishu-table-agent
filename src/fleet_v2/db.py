@@ -222,6 +222,18 @@ CREATE TABLE IF NOT EXISTS rule_audit_logs (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS catalog_audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('create', 'update')),
+    before_json TEXT,
+    after_json TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_catalog_audit_item ON catalog_audit_logs(item_id, id);
+
 CREATE TABLE IF NOT EXISTS change_drafts (
     draft_id TEXT PRIMARY KEY,
     action TEXT NOT NULL,

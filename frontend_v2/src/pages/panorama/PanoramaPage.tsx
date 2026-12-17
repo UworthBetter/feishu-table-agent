@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { OrdersResponse, PanoramaResponse, PendingDraft } from '../../api/types'
 import { CountUp } from '../../components/ui/CountUp'
-import { IconRefresh } from '../../components/ui/Icons'
+import { IconRefresh, IconSearch } from '../../components/ui/Icons'
 import { ToastStack, type ToastMsg } from '../../components/ui/Toast'
 import { useApi } from '../../hooks/useApi'
 import { ChangeStudio } from './ChangeStudio'
@@ -16,6 +16,7 @@ import {
   HEALTH_COLOR,
   buildDraftOverlay,
   deptNodeId,
+  divNodeId,
   evaluateFilter,
   indexPanorama,
   isFilterActive,
@@ -85,10 +86,78 @@ function HealthTriad({ green, yellow, red }: { green: number; yellow: number; re
   )
 }
 
+const DIR_OPEN_KEY = 'fv2.panoDirOpen'
+const DIR_PANEL_W = 292
+const RAIL_W = 44
+const DRAWER_W = 420
+
+function readDirOpen(): boolean {
+  try {
+    return localStorage.getItem(DIR_OPEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** 收起态：窄条浮钮（目录 / 检索 / 命中提示），几乎不占画布空间 */
+function DirectoryRail({
+  onOpen,
+  filtering,
+  matched,
+}: {
+  onOpen: (focusSearch: boolean) => void
+  filtering: boolean
+  matched: number
+}) {
+  const btn =
+    'grid h-9 w-9 place-items-center rounded-xl text-ink-300 transition-colors hover:bg-glow-azure/15 hover:text-glow-cyan'
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -10 }}
+      transition={{ duration: 0.2 }}
+      className="trace-toolbar absolute left-3 top-3 z-20 flex flex-col items-center gap-1 p-1"
+      style={{ width: RAIL_W }}
+    >
+      <button type="button" className={btn} title="展开组织目录" onClick={() => onOpen(false)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M4 6h16M4 12h10M4 18h6" />
+        </svg>
+      </button>
+      <button type="button" className={btn} title="检索车牌 / 项目" onClick={() => onOpen(true)}>
+        <IconSearch size={15} />
+      </button>
+      {filtering && (
+        <button
+          type="button"
+          onClick={() => onOpen(false)}
+          title="当前有筛选条件"
+          className="mt-0.5 flex w-9 flex-col items-center rounded-lg bg-glow-cyan/10 py-1 font-mono text-[10px] leading-tight text-glow-cyan"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-glow-cyan shadow-[0_0_6px_#5eead4]" />
+          <span className="mt-0.5">{matched}</span>
+        </button>
+      )}
+    </motion.div>
+  )
+}
+
 export function PanoramaPage() {
   const [sp, setSp] = useSearchParams()
   const urlOrgId = sp.get('org_id')
   const urlVehicleId = sp.get('vehicle_id')
+  const [dirOpen, setDirOpenState] = useState<boolean>(readDirOpen)
+  const [dirFocusSearch, setDirFocusSearch] = useState(false)
+  const setDirOpen = useCallback((open: boolean, focusSearch = false) => {
+    setDirOpenState(open)
+    setDirFocusSearch(open && focusSearch)
+    try {
+      localStorage.setItem(DIR_OPEN_KEY, open ? '1' : '0')
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
 
   const bundle = useApi<{ panorama: PanoramaResponse; orders: OrdersResponse }>(async (signal) => {
     const [panorama, orders] = await Promise.all([
@@ -130,29 +199,42 @@ export function PanoramaPage() {
     setFocusRequest((prev) => ({ nodeIds, seq: (prev?.seq ?? 0) + 1 }))
   }, [])
 
+  /** 聚焦某一分支：节点 + 父节点 + 直接子节点，居中于可视区 */
+  const focusBranch = useCallback((nodeId: string) => {
+    setFocusRequest((prev) => ({ nodeIds: [], branchOf: nodeId, seq: (prev?.seq ?? 0) + 1 }))
+  }, [])
+
+  const focusAll = useCallback(() => {
+    setFocusRequest((prev) => ({ nodeIds: [], seq: (prev?.seq ?? 0) + 1 }))
+  }, [])
+
+  // 渐进展开时需要读取当前展开状态，以「手风琴」方式收拢无关分支
+  const expandedDivisionsRef = useRef(expandedDivisions)
+  expandedDivisionsRef.current = expandedDivisions
+  const expandedDeptsRef = useRef(expandedDepts)
+  expandedDeptsRef.current = expandedDepts
+  const expandedOrgsRef = useRef(expandedOrgs)
+  expandedOrgsRef.current = expandedOrgs
+  const expandedVehiclesRef = useRef(expandedVehicles)
+  expandedVehiclesRef.current = expandedVehicles
+  const indexRef = useRef<IndexedPanorama | null>(null)
+  indexRef.current = index
+
   const ensureVehicleVisible = useCallback(
     (idx: IndexedPanorama, vehicleId: string, snapshotOrgId?: string | null) => {
       const v = idx.vehicleById.get(vehicleId)
       if (!v) return
+      const snapOrg = snapshotOrgId ? idx.orgById.get(snapshotOrgId) : undefined
       setExpandedDivisions((prev) => {
         const next = new Set(prev)
         next.add(v.division)
-        if (snapshotOrgId) {
-          const snapOrg = idx.orgById.get(snapshotOrgId)
-          if (snapOrg) next.add(snapOrg.division)
-        }
+        if (snapOrg) next.add(snapOrg.division)
         return next
       })
-      setExpandedDepts((prev) => {
-        const next = new Set(prev)
-        next.add(v.deptKey)
-        if (snapshotOrgId) {
-          const snapOrg = idx.orgById.get(snapshotOrgId)
-          if (snapOrg) next.add(snapOrg.deptKey)
-        }
-        return next
-      })
-      setExpandedOrgs((prev) => new Set(prev).add(v.orgId))
+      // 只保留目标车辆（及报修当时归属项目）所在分支，其余板块 / 项目收拢
+      setExpandedDepts(new Set(snapOrg ? [v.deptKey, snapOrg.deptKey] : [v.deptKey]))
+      setExpandedOrgs(new Set([v.orgId]))
+      setExpandedVehicles((prev) => (prev.has(vehicleId) ? new Set([vehicleId]) : new Set()))
       const org = idx.orgById.get(v.orgId)
       if (org) {
         const pos = org.vehicles.findIndex((item) => item.vehicle_id === vehicleId)
@@ -172,8 +254,9 @@ export function PanoramaPage() {
     const o = idx.orgById.get(orgId)
     if (!o) return
     setExpandedDivisions((prev) => new Set(prev).add(o.division))
-    setExpandedDepts((prev) => new Set(prev).add(o.deptKey))
-    if (openVehicles) setExpandedOrgs((prev) => new Set(prev).add(orgId))
+    setExpandedDepts(new Set([o.deptKey]))
+    setExpandedOrgs(openVehicles ? new Set([orgId]) : new Set())
+    setExpandedVehicles(new Set())
   }, [])
 
   // 首屏初始化展开到「板块层」或响应 URL ?org_id=&vehicle_id=
@@ -185,6 +268,7 @@ export function PanoramaPage() {
     if (!didInitRef.current) {
       didInitRef.current = true
       setExpandedDivisions(new Set(index.divisions.map((d) => d.division)))
+      if (urlKey === '::') focusAll()
     }
     if (urlKey !== '::' && urlKey !== lastUrlKeyRef.current) {
       lastUrlKeyRef.current = urlKey
@@ -197,10 +281,10 @@ export function PanoramaPage() {
       } else if (urlOrgId && index.orgById.has(urlOrgId)) {
         ensureOrgVisible(index, urlOrgId, true)
         setSelection({ kind: 'org', orgId: urlOrgId })
-        triggerFocus([orgNodeId(urlOrgId)])
+        focusBranch(orgNodeId(urlOrgId))
       }
     }
-  }, [index, urlOrgId, urlVehicleId, ensureOrgVisible, ensureVehicleVisible, triggerFocus])
+  }, [index, urlOrgId, urlVehicleId, ensureOrgVisible, ensureVehicleVisible, triggerFocus, focusAll, focusBranch])
 
   const urlSnapshotRef = useMemo(() => {
     if (!urlOrgId || !urlVehicleId) return null
@@ -219,17 +303,27 @@ export function PanoramaPage() {
     return evaluateFilter(index, filter)
   }, [index, filter])
 
-  // 筛选条件改变时，温和展开命中的部门以呈现高亮结果
+  // 筛选条件改变时：只展开命中的分支（替换而非叠加，避免越筛越乱），停止输入后再平滑聚焦命中范围
   useEffect(() => {
     if (!index || !isFilterActive(filter)) return
     setExpandedDivisions((prev) => new Set([...prev, ...matches.matchedDivisions]))
-    if (matches.matchedDeptKeys.size <= 4) {
-      setExpandedDepts((prev) => new Set([...prev, ...matches.matchedDeptKeys]))
+    const openDepts = matches.matchedDeptKeys.size > 0 && matches.matchedDeptKeys.size <= 4
+    const openOrgs = openDepts && matches.matchedOrgIds.size <= 3 && matches.matchedVehicleIds.size > 0
+    if (openDepts) setExpandedDepts(new Set(matches.matchedDeptKeys))
+    if (openOrgs) {
+      setExpandedOrgs(new Set(matches.matchedOrgIds))
+      setExpandedVehicles(new Set())
     }
-    if (matches.matchedOrgIds.size <= 3 && matches.matchedVehicleIds.size > 0) {
-      setExpandedOrgs((prev) => new Set([...prev, ...matches.matchedOrgIds]))
-    }
-  }, [index, filter, matches])
+    const t = setTimeout(() => {
+      const ids = openOrgs
+        ? [...matches.matchedVehicleIds].slice(0, 24).map(vehNodeId).concat([...matches.matchedOrgIds].map(orgNodeId))
+        : openDepts
+          ? [...matches.matchedOrgIds].map(orgNodeId).concat([...matches.matchedDeptKeys].map(deptNodeId))
+          : [...matches.matchedDeptKeys].map(deptNodeId)
+      if (ids.length) triggerFocus(ids)
+    }, 450)
+    return () => clearTimeout(t)
+  }, [index, filter, matches, triggerFocus])
 
   const draftOverlay = useMemo(() => {
     if (!index || !activeDraft) return null
@@ -265,9 +359,9 @@ export function PanoramaPage() {
       if (!index) return
       ensureOrgVisible(index, orgId, true)
       handleSelect({ kind: 'org', orgId })
-      triggerFocus([orgNodeId(orgId)])
+      focusBranch(orgNodeId(orgId))
     },
-    [index, ensureOrgVisible, handleSelect, triggerFocus],
+    [index, ensureOrgVisible, handleSelect, focusBranch],
   )
 
   const handleFocusDept = useCallback(
@@ -276,11 +370,13 @@ export function PanoramaPage() {
       const d = index.deptByKey.get(deptKey)
       if (!d) return
       setExpandedDivisions((prev) => new Set(prev).add(d.division))
-      setExpandedDepts((prev) => new Set(prev).add(deptKey))
+      setExpandedDepts(new Set([deptKey]))
+      setExpandedOrgs(new Set())
+      setExpandedVehicles(new Set())
       handleSelect({ kind: 'dept', deptKey })
-      triggerFocus([deptNodeId(deptKey)])
+      focusBranch(deptNodeId(deptKey))
     },
-    [index, handleSelect, triggerFocus],
+    [index, handleSelect, focusBranch],
   )
 
   const handleFocusVehicle = useCallback(
@@ -301,7 +397,7 @@ export function PanoramaPage() {
       const ro = index.orderById.get(orderId)
       if (ro?.vehicle_id) {
         ensureVehicleVisible(index, ro.vehicle_id, ro.org_id_snapshot)
-        setExpandedVehicles((prev) => new Set(prev).add(ro.vehicle_id!))
+        setExpandedVehicles(new Set([ro.vehicle_id]))
       }
       handleSelect({ kind: 'order', orderId })
       triggerFocus([orderNodeId(orderId)])
@@ -339,9 +435,9 @@ export function PanoramaPage() {
         setExpandedOrgs(new Set())
         setExpandedVehicles(new Set())
       }
-      setTimeout(() => triggerFocus(['root']), 80)
+      focusAll()
     },
-    [index, triggerFocus],
+    [index, focusAll],
   )
 
   const handlePreviewDraft = useCallback(
@@ -350,9 +446,11 @@ export function PanoramaPage() {
       if (!index) return
       const ov = buildDraftOverlay(draft, index)
       if (!ov) return
+      // 预演只展开受影响分支，其余分支收拢，画面聚焦在变动本身
       setExpandedDivisions((prev) => new Set([...prev, ...ov.expandDivisions]))
-      setExpandedDepts((prev) => new Set([...prev, ...ov.expandDepts]))
-      setExpandedOrgs((prev) => new Set([...prev, ...ov.expandOrgs]))
+      setExpandedDepts(new Set(ov.expandDepts))
+      setExpandedOrgs(new Set(ov.expandOrgs))
+      setExpandedVehicles(new Set())
       // 确保预演涉及的车辆不被分页遮住
       if (ov.affectedVehicleIds.size > 0) {
         setOrgPageLimits((prev) => {
@@ -391,57 +489,111 @@ export function PanoramaPage() {
     [activeDraft, committing, bundle, toast],
   )
 
-  const canvasActions = useMemo(
-    () => ({
-      toggleDivision: (division: string) =>
-        setExpandedDivisions((prev) => {
-          const next = new Set(prev)
-          if (next.has(division)) next.delete(division)
-          else next.add(division)
-          return next
-        }),
-      toggleDept: (deptKey: string) =>
-        setExpandedDepts((prev) => {
-          const next = new Set(prev)
-          if (next.has(deptKey)) next.delete(deptKey)
-          else next.add(deptKey)
-          return next
-        }),
-      toggleOrg: (orgId: string) =>
-        setExpandedOrgs((prev) => {
-          const next = new Set(prev)
-          if (next.has(orgId)) next.delete(orgId)
-          else next.add(orgId)
-          return next
-        }),
-      toggleVehicleOrders: (vehicleId: string) =>
-        setExpandedVehicles((prev) => {
-          const next = new Set(prev)
-          if (next.has(vehicleId)) next.delete(vehicleId)
-          else next.add(vehicleId)
-          return next
-        }),
-      showMoreVehicles: (orgId: string) =>
+  /**
+   * 渐进展开（手风琴）：展开某一分支时，同级其余分支自动收拢；收起时回到父级视角。
+   * 每次操作后把「当前分支」平滑居中，任何状态下画面只呈现与当前关注点相关的节点。
+   */
+  const canvasActions = useMemo(() => {
+    const orgsInDept = (deptKey: string) => {
+      const idx = indexRef.current
+      return new Set(idx ? idx.allOrgs.filter((o) => o.deptKey === deptKey).map((o) => o.org_id) : [])
+    }
+    const vehiclesInOrgs = (orgIds: Set<string>) => {
+      const idx = indexRef.current
+      return (vid: string) => {
+        const v = idx?.vehicleById.get(vid)
+        return Boolean(v && orgIds.has(v.orgId))
+      }
+    }
+    return {
+      toggleDivision: (division: string) => {
+        if (expandedDivisionsRef.current.has(division)) {
+          setExpandedDivisions((prev) => {
+            const next = new Set(prev)
+            next.delete(division)
+            return next
+          })
+          focusAll()
+        } else {
+          setExpandedDivisions((prev) => new Set(prev).add(division))
+          focusBranch(divNodeId(division))
+        }
+      },
+      toggleDept: (deptKey: string) => {
+        const idx = indexRef.current
+        const division = idx?.deptByKey.get(deptKey)?.division
+        if (expandedDeptsRef.current.has(deptKey)) {
+          const drop = orgsInDept(deptKey)
+          setExpandedDepts((prev) => {
+            const next = new Set(prev)
+            next.delete(deptKey)
+            return next
+          })
+          setExpandedOrgs((prev) => new Set([...prev].filter((id) => !drop.has(id))))
+          if (division) focusBranch(divNodeId(division))
+        } else {
+          const keep = orgsInDept(deptKey)
+          setExpandedDepts(new Set([deptKey]))
+          setExpandedOrgs((prev) => new Set([...prev].filter((id) => keep.has(id))))
+          setExpandedVehicles((prev) => new Set([...prev].filter(vehiclesInOrgs(keep))))
+          focusBranch(deptNodeId(deptKey))
+        }
+      },
+      toggleOrg: (orgId: string) => {
+        const deptKey = indexRef.current?.orgById.get(orgId)?.deptKey
+        if (expandedOrgsRef.current.has(orgId)) {
+          setExpandedOrgs((prev) => {
+            const next = new Set(prev)
+            next.delete(orgId)
+            return next
+          })
+          if (deptKey) focusBranch(deptNodeId(deptKey))
+        } else {
+          setExpandedOrgs(new Set([orgId]))
+          setExpandedVehicles((prev) => new Set([...prev].filter(vehiclesInOrgs(new Set([orgId])))))
+          focusBranch(orgNodeId(orgId))
+        }
+      },
+      toggleVehicleOrders: (vehicleId: string) => {
+        const orgId = indexRef.current?.vehicleById.get(vehicleId)?.orgId
+        if (expandedVehiclesRef.current.has(vehicleId)) {
+          setExpandedVehicles((prev) => {
+            const next = new Set(prev)
+            next.delete(vehicleId)
+            return next
+          })
+          if (orgId) focusBranch(orgNodeId(orgId))
+        } else {
+          setExpandedVehicles(new Set([vehicleId]))
+          focusBranch(vehNodeId(vehicleId))
+        }
+      },
+      showMoreVehicles: (orgId: string) => {
         setOrgPageLimits((prev) => {
           const next = new Map(prev)
           next.set(orgId, (next.get(orgId) ?? PAGE_SIZE) + PAGE_SIZE)
           return next
-        }),
-      showAllVehicles: (orgId: string, total: number) =>
+        })
+        focusBranch(orgNodeId(orgId))
+      },
+      showAllVehicles: (orgId: string, total: number) => {
         setOrgPageLimits((prev) => {
           const next = new Map(prev)
           next.set(orgId, total)
           return next
-        }),
-      resetOrgPage: (orgId: string) =>
+        })
+        focusBranch(orgNodeId(orgId))
+      },
+      resetOrgPage: (orgId: string) => {
         setOrgPageLimits((prev) => {
           const next = new Map(prev)
           next.set(orgId, PAGE_SIZE)
           return next
-        }),
-    }),
-    [],
-  )
+        })
+        focusBranch(orgNodeId(orgId))
+      },
+    }
+  }, [focusAll, focusBranch])
 
   const graph = useMemo(() => {
     if (!index) return { nodes: [], edges: [] }
@@ -481,6 +633,15 @@ export function PanoramaPage() {
     (index?.reconciliation.motor_only_in_finance.length ?? 0)
 
   const drawerOpen = Boolean(selection || studioOpen)
+  const filtering = isFilterActive(filter)
+  // 左右留白对称：无抽屉时两侧与窄条同宽，画面始终居中
+  const canvasInsets = useMemo(
+    () => ({
+      left: dirOpen ? DIR_PANEL_W + 12 : RAIL_W + 12,
+      right: drawerOpen ? DRAWER_W + 12 : RAIL_W + 12,
+    }),
+    [dirOpen, drawerOpen],
+  )
 
   return (
     <div className="flex h-full min-h-[760px] flex-col gap-4">
@@ -568,19 +729,8 @@ export function PanoramaPage() {
           </button>
         </div>
       ) : index ? (
-        <div className="grid min-h-0 flex-1 grid-cols-[300px_minmax(0,1fr)] gap-4">
-          <FilterSidebar
-            index={index}
-            filter={filter}
-            onChangeFilter={setFilter}
-            matchedCount={{ vehicles: matches.matchedVehicleIds.size, orgs: matches.matchedOrgIds.size }}
-            selection={selection}
-            onPickCandidate={handlePickCandidate}
-            onPickOrg={handleFocusOrg}
-            onPickDept={handleFocusDept}
-          />
-
-          <div className="trace-canvas-wrap relative min-h-0 overflow-hidden rounded-[18px]">
+        <div className="flex min-h-0 flex-1">
+          <div className="trace-canvas-wrap relative min-h-0 flex-1 overflow-hidden rounded-[18px]">
             <PanoramaCanvas
               nodes={graph.nodes}
               edges={graph.edges}
@@ -589,7 +739,7 @@ export function PanoramaPage() {
               onExpandPreset={handleExpandPreset}
               onlyAbnormal={onlyAbnormal}
               onToggleOnlyAbnormal={() => setOnlyAbnormal((x) => !x)}
-              drawerOpen={drawerOpen}
+              insets={canvasInsets}
               focusRequest={focusRequest}
               draftOverlay={draftOverlay}
               committing={committing}
@@ -597,6 +747,42 @@ export function PanoramaPage() {
               onCancelDraft={() => setActiveDraft(null)}
               onFocusDraft={() => draftOverlay && triggerFocus(draftOverlay.focusNodeIds)}
             />
+
+            {/* 左侧目录：默认收起为窄条，展开后浮于画布之上，不挤占主画布 */}
+            <AnimatePresence initial={false}>
+              {dirOpen ? (
+                <motion.div
+                  key="dir-panel"
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -16 }}
+                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute bottom-3 left-3 top-3 z-20 flex"
+                  style={{ width: DIR_PANEL_W }}
+                >
+                  <FilterSidebar
+                    className="w-full"
+                    index={index}
+                    filter={filter}
+                    onChangeFilter={setFilter}
+                    matchedCount={{ vehicles: matches.matchedVehicleIds.size, orgs: matches.matchedOrgIds.size }}
+                    selection={selection}
+                    onPickCandidate={handlePickCandidate}
+                    onPickOrg={handleFocusOrg}
+                    onPickDept={handleFocusDept}
+                    onCollapse={() => setDirOpen(false)}
+                    autoFocusSearch={dirFocusSearch}
+                  />
+                </motion.div>
+              ) : (
+                <DirectoryRail
+                  key="dir-rail"
+                  onOpen={(focusSearch) => setDirOpen(true, focusSearch)}
+                  filtering={filtering}
+                  matched={matches.matchedVehicleIds.size}
+                />
+              )}
+            </AnimatePresence>
 
             <AnimatePresence>
               {selection && !studioOpen && (

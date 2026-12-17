@@ -23,6 +23,9 @@ interface Props {
   onPickCandidate: (cand: SearchCandidate) => void
   onPickOrg: (orgId: string) => void
   onPickDept: (deptKey: string) => void
+  onCollapse?: () => void
+  autoFocusSearch?: boolean
+  className?: string
 }
 
 const HEALTH_PILLS: { key: HealthFilter; label: string; dot?: string }[] = [
@@ -43,6 +46,9 @@ export function FilterSidebar({
   onPickCandidate,
   onPickOrg,
   onPickDept,
+  onCollapse,
+  autoFocusSearch,
+  className = '',
 }: Props) {
   const [focused, setFocused] = useState(false)
   const candGroup = useMemo(() => searchCandidates(index, filter.q), [index, filter.q])
@@ -53,18 +59,32 @@ export function FilterSidebar({
   const selectedDeptKey = selection?.kind === 'dept' ? selection.deptKey : null
 
   return (
-    <aside className="glass flex min-h-0 flex-col overflow-hidden">
-      <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
-        <h3 className="section-title">检索与架构目录</h3>
-        {filtering && (
-          <button
-            type="button"
-            onClick={() => onChangeFilter(DEFAULT_FILTER)}
-            className="text-[11px] text-glow-cyan hover:underline"
-          >
-            重置筛选
-          </button>
-        )}
+    <aside className={`glass-strong flex min-h-0 flex-col overflow-hidden ${className}`}>
+      <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
+        <h3 className="section-title">检索与目录</h3>
+        <div className="flex items-center gap-2">
+          {filtering && (
+            <button
+              type="button"
+              onClick={() => onChangeFilter(DEFAULT_FILTER)}
+              className="text-[11px] text-glow-cyan hover:underline"
+            >
+              重置
+            </button>
+          )}
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              title="收起目录，把空间留给节点图"
+              className="grid h-7 w-7 place-items-center rounded-lg text-ink-500 transition-colors hover:bg-white/[0.06] hover:text-ink-100"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 关键词检索 + 裸号重号候选消歧 */}
@@ -74,6 +94,7 @@ export function FilterSidebar({
           <input
             type="text"
             value={filter.q}
+            autoFocus={autoFocusSearch}
             onFocus={() => setFocused(true)}
             onBlur={() => setTimeout(() => setFocused(false), 180)}
             onChange={(e) => onChangeFilter({ ...filter, q: e.target.value })}

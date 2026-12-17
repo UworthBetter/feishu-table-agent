@@ -558,6 +558,84 @@ export interface CatalogItem {
   quality_flag: QualityFlag
   in_scope: boolean
   ocr_conf: number | null
+  updated_at?: string
+  /** 曾被人工新增或修订 */
+  manual_edited?: boolean
+  /** 被核价明细引用的次数（graph / 单条接口返回） */
+  ref_count?: number
+}
+
+export interface CatalogGraphResponse {
+  total: number
+  quality_counts: Partial<Record<QualityFlag, number>>
+  /** 非机动车车型大类 → 主责供应商 */
+  supplier_routing: Record<string, string>
+  motor_supplier: string
+  items: CatalogItem[]
+}
+
+export interface CatalogItemReference {
+  order_id: string
+  vehicle_id: string | null
+  created_at: string
+  traffic_light: TrafficLight
+  raw_part_name: string
+  raw_spec: string | null
+  quantity: number | null
+  declared_unit_fen: Fen | null
+  catalog_unit_fen: Fen | null
+  overprice_fen: Fen | null
+}
+
+export interface CatalogAuditLog {
+  id: number
+  item_id: number
+  action: 'create' | 'update'
+  before: Record<string, unknown> | null
+  after: Record<string, unknown>
+  note: string
+  created_at: string
+}
+
+export interface CatalogItemDetailResponse {
+  item: CatalogItem
+  references: CatalogItemReference[]
+  audit_logs: CatalogAuditLog[]
+}
+
+export interface CatalogItemCreateRequest {
+  source_type: 'motor' | 'nonmotor'
+  supplier?: string
+  vehicle_category: string
+  part_name: string
+  spec?: string
+  brand?: string
+  unit?: string
+  unit_price_yuan?: number | null
+  in_scope?: boolean | null
+  price_verified?: boolean
+  note?: string
+}
+
+export interface CatalogItemUpdateRequest {
+  supplier?: string
+  vehicle_category?: string
+  part_name?: string
+  spec?: string
+  brand?: string
+  unit?: string
+  unit_price_yuan?: number | null
+  in_scope?: boolean | null
+  price_verified?: boolean
+  note?: string
+}
+
+export interface CatalogItemMutationResponse {
+  ok: boolean
+  item: CatalogItem
+  changed?: string[]
+  before?: Record<string, unknown>
+  fts_indexed?: boolean | null
 }
 
 export interface CatalogResponse {

@@ -13,9 +13,11 @@ const PAGE_SIZE = 50
 interface Props {
   initialQualityFilter?: QualityFlag | ''
   filterTriggerSeq?: number
+  /** 点击行：切换到全景图并定位、打开编辑抽屉 */
+  onLocate?: (itemId: number) => void
 }
 
-export function CatalogTablePanel({ initialQualityFilter = '', filterTriggerSeq = 0 }: Props) {
+export function CatalogTablePanel({ initialQualityFilter = '', filterTriggerSeq = 0, onLocate }: Props) {
   const [q, setQ] = useState('')
   const debouncedQ = useDebounced(q, 300)
   const [sourceType, setSourceType] = useState<'motor' | 'nonmotor' | ''>('')
@@ -263,7 +265,9 @@ export function CatalogTablePanel({ initialQualityFilter = '', filterTriggerSeq 
                 return (
                   <tr
                     key={item.id}
-                    className={`transition-colors ${
+                    onClick={onLocate ? () => onLocate(item.id) : undefined}
+                    title={onLocate ? '在全景图中定位并修改' : undefined}
+                    className={`transition-colors ${onLocate ? 'cursor-pointer' : ''} ${
                       isAnomaly ? 'bg-state-critical/[0.08] hover:bg-state-critical/[0.12]' : 'hover:bg-glow-azure/[0.06]'
                     }`}
                   >

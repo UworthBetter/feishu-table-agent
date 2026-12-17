@@ -18,13 +18,15 @@ import {
 
 export const PAGE_SIZE = 12
 
+/** 列间距按节点宽度 + 110px 呼吸留白计算，连线有足够的水平空间舒展 */
+const COL_GAP = 110
 const COL_X = {
   root: 0,
-  division: 270,
-  dept: 550,
-  org: 850,
-  vehicle: 1180,
-  order: 1490,
+  division: 224 + COL_GAP,
+  dept: 224 + 232 + COL_GAP * 2,
+  org: 224 + 232 + 240 + COL_GAP * 3,
+  vehicle: 224 + 232 + 240 + 264 + COL_GAP * 4,
+  order: 224 + 232 + 240 + 264 + 256 + COL_GAP * 5,
 } as const
 
 export type PreviewTone = 'cyan' | 'warn' | 'bad' | 'good'
@@ -162,17 +164,43 @@ export interface LayoutParams {
   draftOverlay: DraftOverlay | null
 }
 
-const NODE_H: Record<PanoramaNodeData['kind'], number> = {
-  root: 112,
-  division: 102,
-  dept: 98,
-  org: 106,
-  vehicle: 96,
-  pagination: 58,
-  order: 92,
+/** 节点外框尺寸（与 PanoramaNodes 中的 w-[...] 与内容高度保持一致，宁大勿小以杜绝重叠） */
+export const NODE_W: Record<PanoramaNodeData['kind'], number> = {
+  root: 224,
+  division: 232,
+  dept: 240,
+  org: 264,
+  vehicle: 256,
+  pagination: 256,
+  order: 252,
 }
 
-const ROW_GAP = 18
+const NODE_H: Record<PanoramaNodeData['kind'], number> = {
+  root: 140,
+  division: 120,
+  dept: 120,
+  org: 108,
+  vehicle: 92,
+  pagination: 48,
+  order: 88,
+}
+
+export function nodeHeightOf(kind: PanoramaNodeData['kind'], data: PanoramaNodeData): number {
+  const base = NODE_H[kind]
+  if ((kind === 'org' || kind === 'vehicle') && 'previewBadge' in data && data.previewBadge) {
+    return base + (kind === 'org' ? 28 : 6)
+  }
+  return base
+}
+
+export function panoramaNodeBox(n: PanoramaNode): { x: number; y: number; width: number; height: number } {
+  return { x: n.position.x, y: n.position.y, width: NODE_W[n.data.kind], height: nodeHeightOf(n.data.kind, n.data) }
+}
+
+/** 同一父节点下相邻叶子间距 */
+const ROW_GAP = 22
+/** 相邻兄弟中任一已展开子树时的分组留白，让每个分支自成一簇、不粘连 */
+const GROUP_GAP = 48
 
 interface TreeItem {
   id: string
@@ -185,18 +213,27 @@ interface TreeItem {
   y?: number
 }
 
+const selfHeight = (item: TreeItem) => nodeHeightOf(item.type, item.data)
+
+function gapBetween(a: TreeItem, b: TreeItem): number {
+  return a.children.length > 0 || b.children.length > 0 ? GROUP_GAP : ROW_GAP
+}
+
+function childrenSpan(item: TreeItem): number {
+  return item.children.reduce(
+    (acc, c, idx) => acc + (c.spanHeight ?? 0) + (idx > 0 ? gapBetween(item.children[idx - 1], c) : 0),
+    0,
+  )
+}
+
 function measureTree(item: TreeItem): number {
-  const selfH = NODE_H[item.type]
+  const selfH = selfHeight(item)
   if (item.children.length === 0) {
     item.spanHeight = selfH
     return selfH
   }
-  let sum = 0
-  item.children.forEach((ch, idx) => {
-    sum += measureTree(ch)
-    if (idx > 0) sum += ROW_GAP
-  })
-  item.spanHeight = Math.max(selfH, sum)
+  item.children.forEach((ch) => measureTree(ch))
+  item.spanHeight = Math.max(selfH, childrenSpan(item))
   return item.spanHeight
 }
 
@@ -207,22 +244,23 @@ function assignCoords(
   nodes: PanoramaNode[],
   edges: PanoramaEdge[],
 ) {
-  const selfH = NODE_H[item.type]
+  const selfH = selfHeight(item)
   const span = item.spanHeight ?? selfH
   let y = topY + (span - selfH) / 2
 
   if (item.children.length > 0) {
-    const totalChildrenH = item.children.reduce((acc, c, idx) => acc + (c.spanHeight ?? 0) + (idx > 0 ? ROW_GAP : 0), 0)
+    const totalChildrenH = childrenSpan(item)
     let curY = topY + Math.max(0, (span - totalChildrenH) / 2)
-    for (const ch of item.children) {
+    item.children.forEach((ch, idx) => {
+      if (idx > 0) curY += gapBetween(item.children[idx - 1], ch)
       assignCoords(ch, curY, item.id, nodes, edges)
-      curY += (ch.spanHeight ?? 0) + ROW_GAP
-    }
+      curY += ch.spanHeight ?? 0
+    })
     const firstChild = item.children[0]
     const lastChild = item.children[item.children.length - 1]
     if (firstChild.y !== undefined && lastChild.y !== undefined) {
-      const firstMid = firstChild.y + NODE_H[firstChild.type] / 2
-      const lastMid = lastChild.y + NODE_H[lastChild.type] / 2
+      const firstMid = firstChild.y + selfHeight(firstChild) / 2
+      const lastMid = lastChild.y + selfHeight(lastChild) / 2
       y = (firstMid + lastMid) / 2 - selfH / 2
     }
   }

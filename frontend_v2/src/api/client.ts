@@ -7,6 +7,11 @@ import type {
   AgentChatResponse,
   ApproveRequest,
   ApproveResponse,
+  CatalogGraphResponse,
+  CatalogItemCreateRequest,
+  CatalogItemDetailResponse,
+  CatalogItemMutationResponse,
+  CatalogItemUpdateRequest,
   CatalogQuery,
   CatalogResponse,
   CommitChangeResponse,
@@ -162,6 +167,13 @@ export const api = {
 
   /* 6. 价目 / 比价 / 规则 / Excel */
   getCatalog: (q: CatalogQuery = {}, signal?: AbortSignal) => request<CatalogResponse>('/catalog', { query: q, signal }),
+  getCatalogGraph: (signal?: AbortSignal) => request<CatalogGraphResponse>('/catalog/graph', { signal }),
+  getCatalogItem: (itemId: number, signal?: AbortSignal) =>
+    request<CatalogItemDetailResponse>(`/catalog/${itemId}`, { signal }),
+  createCatalogItem: (body: CatalogItemCreateRequest) =>
+    request<CatalogItemMutationResponse>('/catalog', { method: 'POST', body }),
+  updateCatalogItem: (itemId: number, body: CatalogItemUpdateRequest) =>
+    request<CatalogItemMutationResponse>(`/catalog/${itemId}`, { method: 'PUT', body }),
   getExternalSuppliers: (q: ExternalSuppliersQuery = {}, signal?: AbortSignal) =>
     request<ExternalSuppliersResponse>('/suppliers/external', { query: q, signal }),
   getRules: (signal?: AbortSignal) => request<RulesResponse>('/rules', { signal }),

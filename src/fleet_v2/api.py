@@ -13,6 +13,7 @@ import sqlite3
 import tempfile
 from collections import Counter, defaultdict
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -34,7 +35,7 @@ from .agent import FleetAgent
 from .db import TZ_SHANGHAI, get_conn, get_rules, init_db, now_iso
 from .db_mode import get_active_db_path, get_env_status, set_active_mode
 from .demo_seed import reset_demo_db
-from .etl_init import FINANCE_WORKBOOK, MOTOR_WORKBOOK, NONMOTOR_WORKBOOK, add_months_iso
+from .etl_init import _BATTERY_SPEC_RE, FINANCE_WORKBOOK, MOTOR_WORKBOOK, NONMOTOR_WORKBOOK, add_months_iso
 from .excel_io import (
     _repair_stats_by_vehicle,
     export_fleet_workbook,
@@ -124,6 +125,33 @@ class RulesUpdateRequest(BaseModel):
 
 class SwitchEnvRequest(BaseModel):
     mode: Literal["prod", "demo"] = Field(..., description="目标数据库模式：prod（正式库）或 demo（演示库）")
+
+
+class CatalogItemCreate(BaseModel):
+    source_type: Literal["motor", "nonmotor"] = Field(..., description="motor=机动车招标目录, nonmotor=非机动车合同目录")
+    supplier: str = Field("", description="非机动车必填（现有签约方之一）；机动车固定为招标目录")
+    vehicle_category: str = Field(..., min_length=1, max_length=40)
+    part_name: str = Field(..., min_length=1, max_length=80)
+    spec: str = Field("", max_length=120)
+    brand: str = Field("", max_length=60)
+    unit: str = Field("", max_length=12)
+    unit_price_yuan: float | None = Field(None, ge=0, le=10_000_000)
+    in_scope: bool | None = Field(None, description="是否属于主责供应商分工范围；缺省按分工规则推断")
+    price_verified: bool = Field(False, description="人工确认价格无误，跳过识别异常的启发式判定")
+    note: str = Field("", max_length=200)
+
+
+class CatalogItemUpdate(BaseModel):
+    supplier: str | None = Field(None, max_length=40)
+    vehicle_category: str | None = Field(None, min_length=1, max_length=40)
+    part_name: str | None = Field(None, min_length=1, max_length=80)
+    spec: str | None = Field(None, max_length=120)
+    brand: str | None = Field(None, max_length=60)
+    unit: str | None = Field(None, max_length=12)
+    unit_price_yuan: float | None = Field(None, ge=0, le=10_000_000)
+    in_scope: bool | None = None
+    price_verified: bool = False
+    note: str = Field("", max_length=200)
 
 
 # ---------------------------------------------------------------------------
@@ -1135,27 +1163,7 @@ def list_catalog(
         categories = [r[0] for r in conn.execute("SELECT DISTINCT vehicle_category FROM catalog_items ORDER BY vehicle_category").fetchall()]
         quality_counts = dict(conn.execute("SELECT quality_flag, COUNT(*) FROM catalog_items GROUP BY quality_flag").fetchall())
 
-        items = [
-            {
-                "id": r["id"],
-                "source_type": r["source_type"],
-                "supplier": r["supplier"],
-                "contract_no": r["contract_no"],
-                "source_row": r["source_row"],
-                "page_no": r["page_no"],
-                "vehicle_category": r["vehicle_category"],
-                "part_name": r["part_name"],
-                "spec": r["spec"],
-                "brand": r["brand"],
-                "unit": r["unit"],
-                "unit_price_fen": r["unit_price_fen"],
-                "unit_price_yuan": _fen_to_yuan(r["unit_price_fen"]),
-                "quality_flag": r["quality_flag"],
-                "in_scope": bool(r["in_scope"]),
-                "ocr_conf": r["ocr_conf"],
-            }
-            for r in rows
-        ]
+        items = [_serialize_catalog_row(r) for r in rows]
         return {
             "total": total,
             "suppliers": suppliers,
@@ -1163,6 +1171,370 @@ def list_catalog(
             "quality_counts": quality_counts,
             "items": items,
         }
+    finally:
+        conn.close()
+
+
+# --- Catalog: graph feed, single-item trace, manual create / update --------------------------
+
+MOTOR_CATALOG_SUPPLIER = "机动车招标目录"
+_SMALL_CONSUMABLE_KW = ("螺丝", "垫片", "保险丝", "灯泡", "气门嘴")
+_CATALOG_EDITABLE_FIELDS = ("supplier", "vehicle_category", "part_name", "spec", "brand", "unit", "unit_price_fen", "in_scope")
+
+
+def _serialize_catalog_row(r: sqlite3.Row, ref_count: int | None = None) -> dict[str, Any]:
+    raw_flags = r["raw_flags"] if "raw_flags" in r.keys() else ""
+    out = {
+        "id": r["id"],
+        "source_type": r["source_type"],
+        "supplier": r["supplier"],
+        "contract_no": r["contract_no"],
+        "source_row": r["source_row"],
+        "page_no": r["page_no"],
+        "vehicle_category": r["vehicle_category"],
+        "part_name": r["part_name"],
+        "spec": r["spec"],
+        "brand": r["brand"],
+        "unit": r["unit"],
+        "unit_price_fen": r["unit_price_fen"],
+        "unit_price_yuan": _fen_to_yuan(r["unit_price_fen"]),
+        "quality_flag": r["quality_flag"],
+        "in_scope": bool(r["in_scope"]),
+        "ocr_conf": r["ocr_conf"],
+        "updated_at": r["updated_at"],
+        "manual_edited": "manual" in (raw_flags or ""),
+    }
+    if ref_count is not None:
+        out["ref_count"] = ref_count
+    return out
+
+
+def _yuan_input_to_fen(val: float | None) -> int | None:
+    if val is None:
+        return None
+    return int((Decimal(str(val)) * Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def _derive_catalog_quality_flag(
+    source_type: str,
+    category: str,
+    part_name: str,
+    spec: str,
+    unit: str,
+    price_fen: int | None,
+    *,
+    price_verified: bool = False,
+) -> str:
+    """与 ETL 判定口径一致：缺价/明显识别错位 → ocr_price_anomaly；缺单位 → unit_missing；否则 ok。
+
+    `price_verified=True` 表示管理员已人工核对价格，跳过“价格偏高”类启发式判定（缺价仍视为异常）。
+    """
+    if price_fen is None or price_fen <= 0:
+        return "ocr_price_anomaly"
+    if not price_verified:
+        yuan = price_fen / 100
+        if source_type == "nonmotor":
+            if part_name == "气门嘴" and (_BATTERY_SPEC_RE.search(spec or "") or yuan >= 100):
+                return "ocr_price_anomaly"
+            if category in {"二轮车", "三轮车"} and "轮毂" in part_name and yuan >= 2000:
+                return "ocr_price_anomaly"
+            if any(k in part_name for k in _SMALL_CONSUMABLE_KW) and yuan >= 300:
+                return "ocr_price_anomaly"
+        elif "机油滤芯" in part_name and ("18L" in (spec or "").upper() or unit == "桶" or yuan >= 300):
+            return "ocr_price_anomaly"
+    if not (unit or "").strip():
+        return "unit_missing"
+    return "ok"
+
+
+def _catalog_suppliers(conn: sqlite3.Connection, source_type: str) -> list[str]:
+    return [
+        r[0]
+        for r in conn.execute(
+            "SELECT DISTINCT supplier FROM catalog_items WHERE source_type = ? ORDER BY supplier", (source_type,)
+        ).fetchall()
+    ]
+
+
+def _dominant_contract_no(conn: sqlite3.Connection, source_type: str, supplier: str) -> str:
+    row = conn.execute(
+        """
+        SELECT contract_no, COUNT(*) AS n FROM catalog_items
+        WHERE source_type = ? AND supplier = ?
+        GROUP BY contract_no ORDER BY n DESC LIMIT 1
+        """,
+        (source_type, supplier),
+    ).fetchone()
+    if row and row["contract_no"]:
+        return row["contract_no"]
+    return "MOTOR-TENDER-8.10" if source_type == "motor" else "MANUAL"
+
+
+def _infer_in_scope(conn: sqlite3.Connection, source_type: str, category: str, supplier: str) -> int:
+    """主责分工：机动车目录恒为 1；非机动车优先按 supplier_routing 规则，其次沿用同类目同供应商的既有口径。"""
+    if source_type == "motor":
+        return 1
+    routing = get_rules(conn).get("supplier_routing", {}) or {}
+    if category in routing:
+        return 1 if routing[category] == supplier else 0
+    row = conn.execute(
+        "SELECT AVG(in_scope) AS r FROM catalog_items WHERE source_type = ? AND vehicle_category = ? AND supplier = ?",
+        (source_type, category, supplier),
+    ).fetchone()
+    if row and row["r"] is not None:
+        return 1 if row["r"] >= 0.5 else 0
+    return 1
+
+
+def _catalog_audit_row(r: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "id": r["id"],
+        "item_id": r["item_id"],
+        "action": r["action"],
+        "before": json.loads(r["before_json"]) if r["before_json"] else None,
+        "after": json.loads(r["after_json"]),
+        "note": r["note"],
+        "created_at": r["created_at"],
+    }
+
+
+@app.get("/api/v2/catalog/graph")
+def catalog_graph() -> dict[str, Any]:
+    """全量 1,950 条价目（真实行）+ 核价引用次数 + 非机动车主责分工，供「零件与报价全景图」构建双翼树。"""
+    conn = init_db(_db_path())
+    try:
+        ref_counts = dict(
+            conn.execute(
+                "SELECT catalog_item_id, COUNT(*) FROM repair_order_lines WHERE catalog_item_id IS NOT NULL GROUP BY catalog_item_id"
+            ).fetchall()
+        )
+        rows = conn.execute(
+            "SELECT * FROM catalog_items ORDER BY source_type, vehicle_category, supplier, part_name, id"
+        ).fetchall()
+        quality_counts = dict(conn.execute("SELECT quality_flag, COUNT(*) FROM catalog_items GROUP BY quality_flag").fetchall())
+        rules = get_rules(conn)
+        return {
+            "total": len(rows),
+            "quality_counts": quality_counts,
+            "supplier_routing": rules.get("supplier_routing", {}) or {},
+            "motor_supplier": MOTOR_CATALOG_SUPPLIER,
+            "items": [_serialize_catalog_row(r, int(ref_counts.get(r["id"], 0))) for r in rows],
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/v2/catalog/{item_id}")
+def get_catalog_item(item_id: int) -> dict[str, Any]:
+    conn = init_db(_db_path())
+    try:
+        r = conn.execute("SELECT * FROM catalog_items WHERE id = ?", (item_id,)).fetchone()
+        if not r:
+            raise HTTPException(404, f"未找到合同零件 #{item_id}")
+        refs = conn.execute(
+            """
+            SELECT l.order_id, l.raw_part_name, l.raw_spec, l.quantity, l.declared_unit_fen, l.catalog_unit_fen,
+                   l.overprice_fen, o.vehicle_id, o.created_at, o.traffic_light
+            FROM repair_order_lines l
+            JOIN repair_orders o ON o.id = l.order_id
+            WHERE l.catalog_item_id = ?
+            ORDER BY o.created_at DESC
+            LIMIT 20
+            """,
+            (item_id,),
+        ).fetchall()
+        ref_total = conn.execute(
+            "SELECT COUNT(*) FROM repair_order_lines WHERE catalog_item_id = ?", (item_id,)
+        ).fetchone()[0]
+        logs = conn.execute(
+            "SELECT * FROM catalog_audit_logs WHERE item_id = ? ORDER BY id DESC LIMIT 20", (item_id,)
+        ).fetchall()
+        return {
+            "item": _serialize_catalog_row(r, int(ref_total)),
+            "references": [
+                {
+                    "order_id": x["order_id"],
+                    "vehicle_id": x["vehicle_id"],
+                    "created_at": x["created_at"],
+                    "traffic_light": x["traffic_light"],
+                    "raw_part_name": x["raw_part_name"],
+                    "raw_spec": x["raw_spec"],
+                    "quantity": x["quantity"],
+                    "declared_unit_fen": x["declared_unit_fen"],
+                    "catalog_unit_fen": x["catalog_unit_fen"],
+                    "overprice_fen": x["overprice_fen"],
+                }
+                for x in refs
+            ],
+            "audit_logs": [_catalog_audit_row(x) for x in logs],
+        }
+    finally:
+        conn.close()
+
+
+def _catalog_snapshot(r: sqlite3.Row) -> dict[str, Any]:
+    return {
+        k: (bool(r[k]) if k == "in_scope" else r[k])
+        for k in ("supplier", "contract_no", "page_no", "vehicle_category", "part_name", "spec", "brand", "unit", "unit_price_fen", "quality_flag", "in_scope")
+    }
+
+
+def _append_manual_flag(raw_flags: str | None) -> str:
+    parts = [p for p in re.split(r"[\s,;|]+", raw_flags or "") if p]
+    if "manual" not in parts:
+        parts.append("manual")
+    return ",".join(parts)
+
+
+@app.post("/api/v2/catalog")
+def create_catalog_item(body: CatalogItemCreate) -> dict[str, Any]:
+    conn = init_db(_db_path())
+    try:
+        part_name = body.part_name.strip()
+        category = body.vehicle_category.strip()
+        if not part_name or not category:
+            raise HTTPException(422, "零件名称与车型大类不能为空")
+        if body.source_type == "motor":
+            supplier = MOTOR_CATALOG_SUPPLIER
+        else:
+            supplier = body.supplier.strip()
+            allowed = _catalog_suppliers(conn, "nonmotor")
+            if supplier not in allowed:
+                raise HTTPException(422, f"非机动车签约方须为现有合同供应商之一：{'、'.join(allowed) or '（无）'}")
+        spec, brand, unit = body.spec.strip(), body.brand.strip(), body.unit.strip()
+        price_fen = _yuan_input_to_fen(body.unit_price_yuan)
+        dup = conn.execute(
+            """
+            SELECT id FROM catalog_items
+            WHERE source_type = ? AND supplier = ? AND vehicle_category = ? AND part_name = ? AND spec = ?
+            LIMIT 1
+            """,
+            (body.source_type, supplier, category, part_name, spec),
+        ).fetchone()
+        if dup:
+            raise HTTPException(409, f"该目录下已存在同名同规格零件（#{dup['id']}），请直接修改原条目")
+
+        qflag = _derive_catalog_quality_flag(
+            body.source_type, category, part_name, spec, unit, price_fen, price_verified=body.price_verified
+        )
+        in_scope = (1 if body.in_scope else 0) if body.in_scope is not None else _infer_in_scope(conn, body.source_type, category, supplier)
+        contract_no = _dominant_contract_no(conn, body.source_type, supplier)
+        ts = now_iso()
+        with conn:
+            cur = conn.execute(
+                """
+                INSERT INTO catalog_items(
+                    source_type, supplier, contract_no, source_row, page_no,
+                    vehicle_category, part_name, spec, brand, unit,
+                    unit_price_fen, quality_flag, in_scope, ocr_conf, raw_flags, updated_at
+                ) VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+                """,
+                (body.source_type, supplier, contract_no, category, part_name, spec, brand, unit,
+                 price_fen, qflag, in_scope, "manual,manual_create", ts),
+            )
+            new_id = int(cur.lastrowid)
+            row = conn.execute("SELECT * FROM catalog_items WHERE id = ?", (new_id,)).fetchone()
+            conn.execute(
+                "INSERT INTO catalog_audit_logs(item_id, action, before_json, after_json, note, created_at) VALUES (?, 'create', NULL, ?, ?, ?)",
+                (new_id, json.dumps(_catalog_snapshot(row), ensure_ascii=False), body.note or "人工新增零件", ts),
+            )
+        # FTS 索引由 catalog_items_ai 触发器同步写入；trigram 分词需 ≥3 字，满足时用 MATCH 回读确认可检索
+        fts_ok: bool | None = None
+        if len(part_name) >= 3:
+            fts_q = '"' + part_name.replace('"', '""') + '"'
+            fts_ok = conn.execute(
+                "SELECT COUNT(*) FROM catalog_items_fts WHERE catalog_items_fts MATCH ? AND rowid = ?", (fts_q, new_id)
+            ).fetchone()[0] > 0
+        return {"ok": True, "item": _serialize_catalog_row(row, 0), "fts_indexed": fts_ok}
+    finally:
+        conn.close()
+
+
+@app.put("/api/v2/catalog/{item_id}")
+def update_catalog_item(item_id: int, body: CatalogItemUpdate) -> dict[str, Any]:
+    conn = init_db(_db_path())
+    try:
+        r = conn.execute("SELECT * FROM catalog_items WHERE id = ?", (item_id,)).fetchone()
+        if not r:
+            raise HTTPException(404, f"未找到合同零件 #{item_id}")
+        fields_set = getattr(body, "model_fields_set", None) or getattr(body, "__fields_set__", set())
+
+        new: dict[str, Any] = {k: r[k] for k in _CATALOG_EDITABLE_FIELDS}
+        new["contract_no"] = r["contract_no"]
+        new["page_no"] = r["page_no"]
+        new["source_row"] = r["source_row"]
+
+        for k in ("vehicle_category", "part_name", "spec", "brand", "unit"):
+            v = getattr(body, k)
+            if v is not None:
+                new[k] = v.strip()
+        if not new["part_name"] or not new["vehicle_category"]:
+            raise HTTPException(422, "零件名称与车型大类不能为空")
+        if "unit_price_yuan" in fields_set:
+            new["unit_price_fen"] = _yuan_input_to_fen(body.unit_price_yuan)
+
+        supplier_changed = False
+        if body.supplier is not None and body.supplier.strip() and body.supplier.strip() != r["supplier"]:
+            if r["source_type"] == "motor":
+                raise HTTPException(422, "机动车招标目录条目的签约方固定，不可改为其他供应商")
+            sup = body.supplier.strip()
+            allowed = _catalog_suppliers(conn, "nonmotor")
+            if sup not in allowed:
+                raise HTTPException(422, f"非机动车签约方须为现有合同供应商之一：{'、'.join(allowed)}")
+            new["supplier"] = sup
+            # 合同号随签约方切换；原页码/行号属于旧合同，置空以免误导与 ETL 主键冲突（原出处保留在变更记录中）
+            new["contract_no"] = _dominant_contract_no(conn, "nonmotor", sup)
+            new["page_no"] = None
+            new["source_row"] = None
+            supplier_changed = True
+
+        if body.in_scope is not None:
+            new["in_scope"] = 1 if body.in_scope else 0
+        elif supplier_changed or new["vehicle_category"] != r["vehicle_category"]:
+            new["in_scope"] = _infer_in_scope(conn, r["source_type"], new["vehicle_category"], new["supplier"])
+
+        qflag = _derive_catalog_quality_flag(
+            r["source_type"], new["vehicle_category"], new["part_name"], new["spec"], new["unit"],
+            new["unit_price_fen"], price_verified=body.price_verified,
+        )
+
+        changed = [k for k in _CATALOG_EDITABLE_FIELDS if new[k] != r[k]]
+        if qflag != r["quality_flag"]:
+            changed.append("quality_flag")
+        if not changed:
+            return {"ok": True, "changed": [], "item": _serialize_catalog_row(r), "before": _catalog_snapshot(r)}
+
+        ts = now_iso()
+        before = _catalog_snapshot(r)
+        with conn:
+            # UPDATE 触发 catalog_items_au，FTS5 外部内容索引同步删旧写新
+            conn.execute(
+                """
+                UPDATE catalog_items SET
+                    supplier = ?, contract_no = ?, page_no = ?, source_row = ?, vehicle_category = ?,
+                    part_name = ?, spec = ?, brand = ?, unit = ?, unit_price_fen = ?,
+                    quality_flag = ?, in_scope = ?, raw_flags = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    new["supplier"], new["contract_no"], new["page_no"], new["source_row"], new["vehicle_category"],
+                    new["part_name"], new["spec"], new["brand"], new["unit"], new["unit_price_fen"],
+                    qflag, new["in_scope"], _append_manual_flag(r["raw_flags"]), ts, item_id,
+                ),
+            )
+            row = conn.execute("SELECT * FROM catalog_items WHERE id = ?", (item_id,)).fetchone()
+            conn.execute(
+                "INSERT INTO catalog_audit_logs(item_id, action, before_json, after_json, note, created_at) VALUES (?, 'update', ?, ?, ?, ?)",
+                (
+                    item_id,
+                    json.dumps(before, ensure_ascii=False),
+                    json.dumps(_catalog_snapshot(row), ensure_ascii=False),
+                    body.note or "人工修订价目",
+                    ts,
+                ),
+            )
+        ref_total = conn.execute("SELECT COUNT(*) FROM repair_order_lines WHERE catalog_item_id = ?", (item_id,)).fetchone()[0]
+        return {"ok": True, "changed": changed, "before": before, "item": _serialize_catalog_row(row, int(ref_total))}
     finally:
         conn.close()
 
