@@ -34,6 +34,7 @@ from . import DEFAULT_DB_PATH
 from .agent import FleetAgent
 from .db import TZ_SHANGHAI, get_conn, get_rules, init_db, now_iso
 from .db_mode import get_active_db_path, get_env_status, set_active_mode
+from .vehicle_visual import vehicle_visual
 from .demo_seed import reset_demo_db
 from .etl_init import _BATTERY_SPEC_RE, FINANCE_WORKBOOK, MOTOR_WORKBOOK, NONMOTOR_WORKBOOK, add_months_iso
 from .excel_io import (
@@ -983,7 +984,7 @@ def get_vehicle_lifecycle(vehicle_id: str) -> dict[str, Any]:
                 suggestions.append({
                     "priority": "medium",
                     "type": "frequent_wear_part",
-                    "message": f"「{pname}」在真实维修台账中已更换 {cnt} 次，属高频易损件，建议排查关联总成并核查质保期。",
+                    "message": f"「{pname}」出现在 {cnt} 条报修明细中，请核对实际换件和质保凭证。",
                 })
         if not suggestions:
             suggestions.append({
@@ -998,6 +999,8 @@ def get_vehicle_lifecycle(vehicle_id: str) -> dict[str, Any]:
 
         return {
             "vehicle": card,
+            "visual": vehicle_visual(conn, v, card["assigned_supplier"]),
+            "observed_on": now_iso()[:10],
             "depreciation_progress": {
                 "unit_original_value": v["unit_original_value"],
                 "residual_value": v["residual_value"],

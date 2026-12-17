@@ -80,9 +80,34 @@ export interface PaletteInput {
   rim?: number
 }
 
+// Two broad softboxes reflected in laminated glass. World-space reflection keeps
+// the highlights continuous across window seams when the camera moves.
+function glazing() {
+  const m = std(0x183249, 0.16, 0.51, { side: THREE.DoubleSide, envMapIntensity: 1.2 })
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `
+      #include <emissivemap_fragment>
+      vec3 R = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float panel = R.y+0.13*R.x-0.26*R.z;
+      float streak = smoothstep(-0.31,0.18,panel)*(1.0-smoothstep(0.18,0.20,panel));
+      float sky = smoothstep(-0.22,0.88,R.y);
+      totalEmissiveRadiance += vec3(.13,.21,.29)*(streak*.64+sky*.65);
+    `,
+    )
+  }
+  return m
+}
 export function baseMaterials(p: PaletteInput = {}) {
   return {
-    paint: std(p.paint ?? 0x2f6fd6, 0.32, 0.45),
+    paint: new THREE.MeshPhysicalMaterial({
+      color: p.paint ?? 0x306285,
+      roughness: 0.3,
+      metalness: 0.26,
+      clearcoat: 0.64,
+      clearcoatRoughness: 0.18,
+    }),
     paint2: std(p.paint2 ?? 0xe9eef5, 0.35, 0.3),
     stripe: std(p.stripe ?? 0x16b8c4, 0.4, 0.3),
     dark: std(0x1c2330, 0.6, 0.35),
@@ -90,11 +115,11 @@ export function baseMaterials(p: PaletteInput = {}) {
     frame: std(0x252c38, 0.55, 0.6),
     steel: std(0x9aa6b4, 0.3, 0.85),
     chrome: std(0xdfe7ef, 0.12, 1.0),
-    tire: std(0x16181d, 0.92, 0.0, { side: THREE.DoubleSide }),
-    lug: std(0x202329, 0.85, 0.0),
+    tire: std(0x191c21, 0.76, 0.0, { side: THREE.DoubleSide }),
+    lug: std(0x252830, 0.78, 0.0),
     rim: std(p.rim ?? 0xc8d0da, 0.28, 0.85, { side: THREE.DoubleSide }),
     hub: std(0x4a5260, 0.4, 0.8),
-    glass: std(0x76b8ff, 0.05, 0.9, { transparent: true, opacity: 0.42, side: THREE.DoubleSide }),
+    glass: glazing(),
     rubber: std(0x0c0d10, 0.95, 0.0),
     orange: std(0xff8a1e, 0.45, 0.25),
     yellow: std(0xf1b51c, 0.4, 0.25),
@@ -109,9 +134,9 @@ export function baseMaterials(p: PaletteInput = {}) {
     filterOrange: std(0xff7b22, 0.35, 0.3),
     filterBlue: std(0x2a7de1, 0.35, 0.3),
     filterWhite: std(0xe9edf2, 0.35, 0.2),
-    lightW: glow(0xdff3ff, 2.6),
-    lightA: glow(0xffa31a, 2.4),
-    lightR: glow(0xff2a2a, 2.2),
+    lightW: glow(0xdff3ff, 0.85),
+    lightA: glow(0xff920a, 0.6),
+    lightR: glow(0xe31816, 0.5),
     lensW: std(0xcfe8ff, 0.05, 0.4, { transparent: true, opacity: 0.6 }),
   }
 }
@@ -136,7 +161,9 @@ export function place<T extends THREE.Object3D>(
 
 export const box = (w: number, h: number, d: number, m: THREE.Material, r = 0) =>
   new THREE.Mesh(
-    r > 0 ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d),
+    r > 0
+      ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2))
+      : new THREE.BoxGeometry(w, h, d),
     m,
   )
 
@@ -170,7 +197,12 @@ export function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Mate
   return mesh
 }
 
-export function tube(points: (THREE.Vector3 | [number, number, number])[], r: number, m: THREE.Material, seg = 48) {
+export function tube(
+  points: (THREE.Vector3 | [number, number, number])[],
+  r: number,
+  m: THREE.Material,
+  seg = 48,
+) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => (p instanceof THREE.Vector3 ? p : V3(...p))))
   return new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 10, false), m)
 }
@@ -254,7 +286,7 @@ export function wheel(r: number, w: number, M: BaseMaterials, opt: WheelOptions 
   pts.push(new THREE.Vector2(ri * 0.98, w / 2))
   g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 48), M.tire))
 
-  const N = heavy ? 28 : 22
+  const N = heavy ? 44 : 38
   const lugGeo = new THREE.BoxGeometry(r * 0.07, w * 0.36, ((2 * PI * r) / N) * 0.48)
   const inst = new THREE.InstancedMesh(lugGeo, M.lug, N * 2)
   const q = new THREE.Quaternion()
@@ -310,6 +342,15 @@ export function wheel(r: number, w: number, M: BaseMaterials, opt: WheelOptions 
       g.add(nut)
     }
   }
+  g.children.forEach((mesh, index) => {
+    const geometry = (mesh as THREE.Mesh).geometry
+    mesh.userData.shape =
+      index < 4
+        ? 'tire'
+        : geometry instanceof THREE.CylinderGeometry && geometry.parameters.radialSegments === 6
+          ? 'bolt'
+          : 'rim'
+  })
   outer.userData.radius = r
   return outer
 }

@@ -14,6 +14,17 @@
 
 - **双库热切换与演示沙盒**：顶栏一键切换「正式库（`data/fleet.db`）」与「演示库（`data/fleet_demo.db`）」，后端 API 与飞书 V2 机器人实时同步跟随切库；支持一键「重置演示库」（或手动运行 `python -m src.fleet_v2.demo_seed`）恢复全场景路演数据，绝不污染正式台账。
 
+## 单车拆解演示
+
+启动服务后打开 `/vehicle`，点击页面顶部的自卸货车、高压清洗车或电动扫路车即可播放。也可通过 `/vehicle?vehicle_id=苏U90657&showcase=1` 直接演示。拖动滑杆可暂停在任一位置，点击标注可查看清单价和来源行号。
+
+除了下方的数据库，配件拆解还需要同版本的本地源表。请保留在本机，避免提交业务数据。
+
+- 机动车使用 `data/sample/real_vehicle_table_lite.xlsx`。若存在 `docs/data/8.10车辆信息表+配件清单表（含价格版）.xlsx`，优先读取原件。
+- 非机动车及摩托车使用 `data/pdf_catalogs.xlsx` 的「统一清单」。三轮高压清洗设备还需用 `data/sample/real_vehicle_asset_list.xlsx` 核对贴码和资产编码。
+
+源表缺失或清单行与数据库不一致时，页面保留整车和履历，跳过无法核对的配件。三维图仅作部件定位示意，在装、换件和质保以实际凭证为准。
+
 ## 本地启动
 
 本仓库不含数据库和大模型密钥。新克隆后，请把原项目里的 `data/fleet.db` 放到仓库根目录的 `data/` 下，把 `.env` 放到仓库根目录（智能体进件功能需要其中的 `GLM_INTAKE_API_KEY` 或 `CHAT_API_KEY`）。如在完整源仓库尚未建库，可先执行一次 `python -m src.fleet_v2.etl_init`。

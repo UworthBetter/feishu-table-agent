@@ -10,7 +10,9 @@ import {
   type BuiltVehicleModel,
 } from './models'
 
-export type BuilderKey = 'tricycle' | 'four_wheel_bin' | 'two_wheel' | 'sedan_van' | 'sweeper' | 'washer' | 'dump'
+import { fitBody, loader, truckBody } from './variants'
+
+export type BuilderKey = 'tricycle' | 'four_wheel_bin' | 'two_wheel' | 'sedan_van' | 'sweeper' | 'washer' | 'dump' | 'loader'
 
 export interface Resolved3DModel {
   builderKey: BuilderKey
@@ -37,7 +39,22 @@ const REGISTRY: Record<string, { builderKey: BuilderKey; archetypeLabel: string;
   van: { builderKey: 'sedan_van', archetypeLabel: '小型普通/专用客车', variant: 'van' },
   bus_medium: { builderKey: 'sedan_van', archetypeLabel: '中型普通客车', variant: 'bus' },
 
-  sweeper_truck: { builderKey: 'sweeper', archetypeLabel: '中型/重型扫路车' },
+  sweeper_truck: { builderKey: 'dump', archetypeLabel: '环卫扫路车' },
+  sweeper_electric: { builderKey: 'sweeper', archetypeLabel: '电动扫路车' },
+  wash_sweeper: { builderKey: 'dump', archetypeLabel: '洗扫车' },
+  tricycle_cart: { builderKey: 'tricycle', archetypeLabel: '双桶拉桶车', variant: 'dual_bin' },
+  tricycle_washer: { builderKey: 'tricycle', archetypeLabel: '小型高压清洗车', variant: 'tank' },
+  tricycle_drain: { builderKey: 'tricycle', archetypeLabel: '小型管道疏通车', variant: 'tank' },
+  tricycle_sprinkler: { builderKey: 'tricycle', archetypeLabel: '小型洒水车', variant: 'tank' },
+  four_wheel_six_bin: { builderKey: 'four_wheel_bin', archetypeLabel: '四轮六桶车', variant: 'six_bin' },
+  farm_dump: { builderKey: 'dump', archetypeLabel: '农用自卸车' },
+  tow_truck: { builderKey: 'dump', archetypeLabel: '清障车' },
+  maintenance_truck: { builderKey: 'dump', archetypeLabel: '养护车' },
+  refuse_transfer: { builderKey: 'dump', archetypeLabel: '垃圾清运车' },
+  food_waste: { builderKey: 'dump', archetypeLabel: '厨余垃圾车' },
+  electric_compactor: { builderKey: 'dump', archetypeLabel: '新能源压缩式垃圾车' },
+  box_truck_light: { builderKey: 'dump', archetypeLabel: '轻型普通货车' },
+  van_special: { builderKey: 'sedan_van', archetypeLabel: '小型专用客车', variant: 'van' },
   sweeper_compact: { builderKey: 'sweeper', archetypeLabel: '紧凑型扫地机' },
 
   washer_truck: { builderKey: 'washer', archetypeLabel: '高压清洗/管道疏通车' },
@@ -55,7 +72,8 @@ const REGISTRY: Record<string, { builderKey: BuilderKey; archetypeLabel: string;
   flatbed_truck_light: { builderKey: 'dump', archetypeLabel: '轻型栏板/普通货车' },
   pickup_truck: { builderKey: 'dump', archetypeLabel: '轻型多用途货车' },
   garbage_compactor: { builderKey: 'dump', archetypeLabel: '压缩式垃圾车' },
-  wheel_loader: { builderKey: 'dump', archetypeLabel: '轮式装载机' },
+  wheel_loader: { builderKey: 'loader', archetypeLabel: '2 吨装载机' },
+  wheel_loader_large: { builderKey: 'loader', archetypeLabel: '大 3 吨装载机', variant: 'large' },
 }
 
 export function resolve3DModel(modelKey: string | null | undefined, isMotor?: boolean): Resolved3DModel {
@@ -81,19 +99,21 @@ export function resolve3DModel(modelKey: string | null | undefined, isMotor?: bo
     const merged: BuildModelOptions = { ...opts, variant: opts.variant ?? variant }
     switch (builderKey) {
       case 'tricycle':
-        return buildTricycle(merged)
+        return fitBody(buildTricycle(merged), key)
       case 'four_wheel_bin':
-        return buildFourWheelBin(merged)
+        return fitBody(buildFourWheelBin(merged), key)
       case 'two_wheel':
         return buildTwoWheel(merged)
       case 'sedan_van':
-        return buildSedanVan(merged)
+        return fitBody(buildSedanVan(merged), key)
       case 'sweeper':
-        return buildSweeper(merged)
+        return fitBody(buildSweeper(merged), key)
       case 'washer':
-        return buildWasher(merged)
+        return fitBody(buildWasher(merged), key)
       case 'dump':
-        return buildDump(merged)
+        return truckBody(buildDump(merged),key)
+      case 'loader':
+        return loader(merged)
     }
   }
 
