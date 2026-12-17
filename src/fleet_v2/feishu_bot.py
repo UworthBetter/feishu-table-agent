@@ -24,10 +24,11 @@ from typing import Any, Literal
 
 from dotenv import load_dotenv
 
-from . import DEFAULT_DB_PATH, ROOT
+from . import ROOT
 from .agent import FleetAgent
 from .api import _parse_order_row
 from .db import get_rules, init_db, now_iso
+from .db_mode import get_active_db_path, get_active_mode
 from .feishu_cards import (
     render_chat_reply_card,
     render_draft_result_card,
@@ -117,13 +118,13 @@ class FleetV2BotService:
 
     def __init__(
         self,
-        db_path: str | Path = DEFAULT_DB_PATH,
+        db_path: str | Path | None = None,
         *,
         web_base_url: str | None = None,
         allow_web_search: bool | None = None,
         approver_ids: set[str] | None = None,
     ) -> None:
-        self.db_path = Path(db_path)
+        self._explicit_db_path = Path(db_path) if db_path is not None else None
         self.web_base_url = (
             web_base_url
             if web_base_url is not None
@@ -138,6 +139,18 @@ class FleetV2BotService:
             self.approver_ids = {x.strip() for x in raw_approvers.split(",") if x.strip()}
         else:
             self.approver_ids = set(approver_ids)
+
+    @property
+    def db_path(self) -> Path:
+        if self._explicit_db_path is not None:
+            return self._explicit_db_path
+        return get_active_db_path()
+
+    @property
+    def env_mode(self) -> str:
+        if self._explicit_db_path is not None or os.getenv("FLEET_V2_DB", "").strip():
+            return "custom"
+        return get_active_mode()
 
     @staticmethod
     def strip_mentions(text: str) -> str:
@@ -236,11 +249,11 @@ class FleetV2BotService:
                         "请补充文字报修描述，或在 .env 中配置可用的 VISION_API_KEY / VISION_MODEL。",
                     )
                 ]
-            return [render_help_card(web_base_url=self.web_base_url)]
+            return [render_help_card(web_base_url=self.web_base_url, env_mode=self.env_mode)]
 
         intent = self.classify_intent(merged_text)
         if intent == "help":
-            return [render_help_card(web_base_url=self.web_base_url)]
+            return [render_help_card(web_base_url=self.web_base_url, env_mode=self.env_mode)]
 
         if intent == "chat":
             prompt_text = self._strip_prefix(merged_text, _FORCE_CHAT_PREFIXES)
@@ -256,7 +269,7 @@ class FleetV2BotService:
             agent = FleetAgent(self.db_path, allow_web_search=self.allow_web_search)
             result = agent.audit_repair(raw_text, save=True)
             result.setdefault("raw_text", raw_text)
-            return render_repair_audit_card(result, web_base_url=self.web_base_url)
+            return render_repair_audit_card(result, web_base_url=self.web_base_url, env_mode=self.env_mode)
         except Exception as exc:
             logger.exception("FleetV2 audit_repair failed")
             return render_error_card("报修核价处理失败", f"未能完成核价：{exc}")
@@ -296,6 +309,7 @@ class FleetV2BotService:
             result.get("reply") or "",
             new_drafts,
             web_base_url=self.web_base_url,
+            env_mode=self.env_mode,
         )
 
     def approve_order_in_db(
@@ -395,7 +409,7 @@ class FleetV2BotService:
             verb = "审批通过" if decision == "approved" else "已驳回"
             note = f"{operator_id or '飞书审批人'} 于 {res['reviewed_at']} 操作：{verb}"
             return (
-                render_repair_audit_card(res["order"], web_base_url=self.web_base_url, reviewer_note=note),
+                render_repair_audit_card(res["order"], web_base_url=self.web_base_url, reviewer_note=note, env_mode=self.env_mode),
                 "success",
                 f"工单 {order_id} {verb}",
             )
@@ -409,6 +423,7 @@ class FleetV2BotService:
                 action_name or str(res.get("action") or ""),
                 res,
                 web_base_url=self.web_base_url,
+                env_mode=self.env_mode,
             )
             if res.get("ok"):
                 return card, "success", f"草稿 {draft_id} 已正式落库"
@@ -430,6 +445,7 @@ class FleetV2BotService:
                 res,
                 cancelled=True,
                 web_base_url=self.web_base_url,
+                env_mode=self.env_mode,
             )
             return card, "info", f"草稿 {draft_id} 已取消"
 
@@ -595,7 +611,7 @@ def run_ws_bot(
         log_level=lark.LogLevel.INFO,
     )
     print(
-        f"Fleet V2 飞书长连接机器人已启动 (db={service.db_path}, web={service.web_base_url})",
+        f"Fleet V2 飞书长连接机器人已启动 (mode={service.env_mode}, db={service.db_path}, web={service.web_base_url})",
         flush=True,
     )
     ws_client.start()
@@ -603,7 +619,7 @@ def run_ws_bot(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fleet V2 Standalone Feishu WebSocket Bot")
-    parser.add_argument("--db", default=os.getenv("FLEET_V2_DB", str(DEFAULT_DB_PATH)), help="SQLite 数据库路径")
+    parser.add_argument("--db", default=None, help="显式指定 SQLite 数据库路径（默认动态跟随全局正式库/演示库切换）")
     parser.add_argument("--web-url", default=os.getenv("FLEET_V2_WEB_URL", "http://localhost:5173"), help="大屏前端根地址")
     parser.add_argument("--allow-web-search", action="store_true", help="允许合同外配件联网比价")
     parser.add_argument("--demo", action="store_true", help="本地干跑测试（不连接飞书服务器）")
@@ -622,7 +638,7 @@ def main() -> None:
         if args.demo_text.strip():
             cards = service.handle_message(args.demo_text, sender_id="demo_user", chat_type="p2p")
         else:
-            cards = [render_help_card(web_base_url=service.web_base_url)]
+            cards = [render_help_card(web_base_url=service.web_base_url, env_mode=service.env_mode)]
         print(json.dumps(cards, ensure_ascii=False, indent=2))
         return
 

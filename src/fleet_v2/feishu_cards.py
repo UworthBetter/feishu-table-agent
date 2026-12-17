@@ -117,11 +117,20 @@ def _resolve_header_color(traffic_light: str, approval_status: str) -> str:
     return {"red": "red", "yellow": "orange", "green": "green"}.get(traffic_light, "blue")
 
 
+def _env_badge(env_mode: str) -> str:
+    if env_mode == "demo":
+        return "【演示沙盒库】"
+    if env_mode == "prod":
+        return "【正式库】"
+    return ""
+
+
 def render_repair_audit_card(
     order: dict[str, Any],
     *,
     web_base_url: str = "http://localhost:5173",
     reviewer_note: str = "",
+    env_mode: str = "",
 ) -> dict[str, Any]:
     """Render an interactive audit card compatible with both audit_repair() and _parse_order_row()."""
     order_id = str(order.get("order_id") or order.get("id") or "")
@@ -254,7 +263,8 @@ def render_repair_audit_card(
     raw_preview = _safe_text(order.get("raw_text") or "").replace("\n", " ").strip()
     if len(raw_preview) > 80:
         raw_preview = raw_preview[:80] + "…"
-    footer_text = f"Fleet V2 智管内核 · {approval_text}"
+    badge = _env_badge(env_mode)
+    footer_text = f"Fleet V2 智管内核{badge} · {approval_text}"
     if raw_preview:
         footer_text += f" ｜ 原文：{raw_preview}"
     elements.append(_note(footer_text))
@@ -272,6 +282,7 @@ def render_chat_reply_card(
     *,
     web_base_url: str = "http://localhost:5173",
     title: str = "车队资产智能管家",
+    env_mode: str = "",
 ) -> dict[str, Any]:
     """Render agent chat response plus 1-click confirmation buttons for change drafts."""
     has_pending = any(d.get("status") == "pending" for d in pending_drafts)
@@ -323,7 +334,7 @@ def render_chat_reply_card(
             }
         )
 
-    elements.append(_note("Fleet V2 交互式管家 · 变更均须先预演再确认落库"))
+    elements.append(_note(f"Fleet V2 交互式管家{_env_badge(env_mode)} · 变更均须先预演再确认落库"))
     return {
         "config": {"wide_screen_mode": True, "enable_forward": True},
         "header": {"template": header_color, "title": {"tag": "plain_text", "content": _safe_text(title)}},
@@ -338,6 +349,7 @@ def render_draft_result_card(
     *,
     cancelled: bool = False,
     web_base_url: str = "http://localhost:5173",
+    env_mode: str = "",
 ) -> dict[str, Any]:
     """Render updated card after commit_draft or cancel_draft callback."""
     action_cn = _ACTION_LABELS.get(action, action or "台账变更")
@@ -365,7 +377,7 @@ def render_draft_result_card(
                 "actions": [_link_button("打开组织全景图核对", f"{base}/panorama")],
             }
         )
-    elements.append(_note("Fleet V2 事务变更回执"))
+    elements.append(_note(f"Fleet V2 事务变更回执{_env_badge(env_mode)}"))
     return {
         "config": {"wide_screen_mode": True, "enable_forward": True},
         "header": {"template": color, "title": {"tag": "plain_text", "content": _safe_text(title)}},
@@ -373,7 +385,7 @@ def render_draft_result_card(
     }
 
 
-def render_help_card(*, web_base_url: str = "http://localhost:5173") -> dict[str, Any]:
+def render_help_card(*, web_base_url: str = "http://localhost:5173", env_mode: str = "") -> dict[str, Any]:
     """Render concise Fleet V2 Feishu bot usage guide."""
     elements: list[dict[str, Any]] = [
         _md(
@@ -399,7 +411,7 @@ def render_help_card(*, web_base_url: str = "http://localhost:5173") -> dict[str
                 ],
             }
         )
-    elements.append(_note("Fleet V2 独立长连接机器人"))
+    elements.append(_note(f"Fleet V2 独立长连接机器人{_env_badge(env_mode)}"))
     return {
         "config": {"wide_screen_mode": True, "enable_forward": True},
         "header": {"template": "blue", "title": {"tag": "plain_text", "content": "永联车队智管 V2 · 使用说明"}},

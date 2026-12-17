@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import quote
 
 import openpyxl
@@ -32,6 +32,8 @@ except ImportError:
 from . import DEFAULT_DB_PATH
 from .agent import FleetAgent
 from .db import TZ_SHANGHAI, get_conn, get_rules, init_db, now_iso
+from .db_mode import get_active_db_path, get_env_status, set_active_mode
+from .demo_seed import reset_demo_db
 from .etl_init import FINANCE_WORKBOOK, MOTOR_WORKBOOK, NONMOTOR_WORKBOOK, add_months_iso
 from .excel_io import (
     _repair_stats_by_vehicle,
@@ -52,8 +54,7 @@ from .tools import (
 
 
 def _db_path() -> Path:
-    env_db = os.getenv("FLEET_V2_DB")
-    return Path(env_db) if env_db else DEFAULT_DB_PATH
+    return get_active_db_path()
 
 
 app = FastAPI(
@@ -119,6 +120,10 @@ class RulesUpdateRequest(BaseModel):
     value: Any = None
     updates: list[RuleItemUpdate] | None = None
     note: str = "API 调整规则阈值"
+
+
+class SwitchEnvRequest(BaseModel):
+    mode: Literal["prod", "demo"] = Field(..., description="目标数据库模式：prod（正式库）或 demo（演示库）")
 
 
 # ---------------------------------------------------------------------------
@@ -1345,3 +1350,30 @@ async def api_excel_import(
                 return {"format": detected, "dry_run": False, **res}
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# 7. Dual-DB Environment Switch & Demo Sandbox Reset
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/v2/env")
+def api_get_env() -> dict[str, Any]:
+    return get_env_status()
+
+
+@app.post("/api/v2/env/switch")
+def api_switch_env(body: SwitchEnvRequest) -> dict[str, Any]:
+    try:
+        return {"ok": True, **set_active_mode(body.mode)}
+    except Exception as exc:
+        raise HTTPException(500, f"切换数据库模式失败: {exc}") from exc
+
+
+@app.post("/api/v2/env/demo/reset")
+def api_reset_demo_env() -> dict[str, Any]:
+    try:
+        summary = reset_demo_db()
+        return {"ok": True, "seed_summary": summary, **get_env_status()}
+    except Exception as exc:
+        raise HTTPException(500, f"重置演示库失败: {exc}") from exc

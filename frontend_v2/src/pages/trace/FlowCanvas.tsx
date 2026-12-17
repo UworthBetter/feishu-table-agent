@@ -184,6 +184,16 @@ export function totalReasoningMs(order: RepairOrder | null): number | null {
   return [...llm.values()].reduce((a, b) => a + b, 0) + tool
 }
 
+const AUTO_REPLAY_KEY = 'fv2.autoReplay'
+
+function readAutoReplayPref(): boolean {
+  try {
+    return localStorage.getItem(AUTO_REPLAY_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 interface CanvasProps {
   order: RepairOrder | null
   selected: StepKey | null
@@ -200,14 +210,31 @@ function CanvasInner({ order, selected, onSelect, replayToken, drawerOpen }: Can
   const standby = !order
   const data = useMemo(() => (order ? buildStepData(order) : buildStandbyData()), [order])
   const beats = useMemo(() => beatDurations(order), [order])
-  const [cursor, setCursor] = useState(standby ? REPLAY_ORDER.length : 0)
-  const [playing, setPlaying] = useState(!standby)
+  const [autoReplay, setAutoReplay] = useState<boolean>(readAutoReplayPref)
+  const autoReplayRef = useRef<boolean>(autoReplay)
+  const [cursor, setCursor] = useState(() => (standby || !readAutoReplayPref() ? REPLAY_ORDER.length : 0))
+  const [playing, setPlaying] = useState(() => !standby && readAutoReplayPref())
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // 换单即重播
+  const toggleAutoReplay = useCallback(() => {
+    const next = !autoReplayRef.current
+    autoReplayRef.current = next
+    setAutoReplay(next)
+    try {
+      localStorage.setItem(AUTO_REPLAY_KEY, next ? '1' : '0')
+    } catch {
+      // ignore storage errors
+    }
+    if (!next) {
+      setPlaying(false)
+      setCursor(REPLAY_ORDER.length)
+    }
+  }, [])
+
+  // 换单：默认直接完整展示结果；仅开启「自动回放」时逐步播放
   const orderId = order?.id ?? null
   useEffect(() => {
-    if (!orderId) {
+    if (!orderId || !autoReplayRef.current) {
       setCursor(REPLAY_ORDER.length)
       setPlaying(false)
       return
@@ -216,7 +243,7 @@ function CanvasInner({ order, selected, onSelect, replayToken, drawerOpen }: Can
     setPlaying(true)
   }, [orderId])
 
-  // 审批等就地更新：只重播最后一拍
+  // 审批等就地更新：仅开启「自动回放」时重播最后一拍，否则直接展示完整结果
   const firstToken = useRef(true)
   useEffect(() => {
     if (firstToken.current) {
@@ -224,6 +251,11 @@ function CanvasInner({ order, selected, onSelect, replayToken, drawerOpen }: Can
       return
     }
     if (!replayToken || !orderId) return
+    if (!autoReplayRef.current) {
+      setCursor(REPLAY_ORDER.length)
+      setPlaying(false)
+      return
+    }
     setCursor(REPLAY_ORDER.length - 1)
     setPlaying(true)
   }, [replayToken, orderId])
@@ -383,9 +415,39 @@ function CanvasInner({ order, selected, onSelect, replayToken, drawerOpen }: Can
               />
             ))}
           </div>
-          <div className="pr-2 text-[11px] tabular-nums text-ink-500">
-            {standby ? '待机' : tech ? <span className="font-mono">{total !== null ? `Σ ${fmtMs(total)}` : '—'}</span> : playing ? '分析回放中' : '分析回放'}
+          <div className="pr-1.5 text-[11px] tabular-nums text-ink-500">
+            {standby ? '待机' : tech ? <span className="font-mono">{total !== null ? `Σ ${fmtMs(total)}` : '—'}</span> : playing ? '回放中' : '完整视图'}
           </div>
+          {!standby && playing && (
+            <button
+              type="button"
+              className="rounded-lg bg-white/[0.06] px-2 py-1 text-[11px] text-ink-200 transition-colors hover:bg-white/[0.12] hover:text-ink-100"
+              title="跳过回放，直接展示全部结果"
+              onClick={() => {
+                setPlaying(false)
+                setCursor(REPLAY_ORDER.length)
+              }}
+            >
+              跳过
+            </button>
+          )}
+          <span className="mx-0.5 h-3.5 w-px bg-white/10" />
+          <button
+            type="button"
+            onClick={toggleAutoReplay}
+            title="切换工单时是否自动逐步回放分析过程（默认关闭，直接看完整结果）"
+            className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] transition-colors ${
+              autoReplay
+                ? 'bg-glow-cyan/15 text-glow-cyan ring-1 ring-glow-cyan/35'
+                : 'text-ink-500 hover:bg-white/[0.06] hover:text-ink-300'
+            }`}
+          >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: autoReplay ? '#5eead4' : '#4a5d80', boxShadow: autoReplay ? '0 0 6px #5eead4' : undefined }}
+            />
+            自动回放
+          </button>
         </div>
         {!standby && (
           <div className="mt-1 h-px overflow-hidden rounded bg-white/[0.04]">

@@ -12,6 +12,10 @@ import type {
   CommitChangeResponse,
   DashboardQuery,
   DashboardResponse,
+  DbMode,
+  EnvResetResponse,
+  EnvStatusResponse,
+  EnvSwitchResponse,
   ExcelExportQuery,
   ExcelExportResult,
   ExcelImportQuery,
@@ -185,6 +189,11 @@ export const api = {
     fd.append('file', file, file.name)
     return request<ExcelImportResponse>('/excel/import', { method: 'POST', query: q, body: fd })
   },
+
+  /* 7. 双库热切换与演示沙盒重置 */
+  getEnv: (signal?: AbortSignal) => request<EnvStatusResponse>('/env', { signal }),
+  switchEnv: (mode: DbMode) => request<EnvSwitchResponse>('/env/switch', { method: 'POST', body: { mode } }),
+  resetDemoEnv: () => request<EnvResetResponse>('/env/demo/reset', { method: 'POST' }),
 }
 
 /** 浏览器端触发下载 */

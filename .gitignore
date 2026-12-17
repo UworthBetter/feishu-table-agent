@@ -6,8 +6,10 @@ __pycache__/
 .env.*
 !.env.example
 *.db
+*.db.*
 *.sqlite
 *.sqlite3
+.active_db_mode.json
 *.log
 .DS_Store
 Thumbs.db

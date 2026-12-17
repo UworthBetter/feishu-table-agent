@@ -537,3 +537,19 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
   "warnings": []
 }
 ```
+
+---
+
+## 7. 双库热切换与演示沙盒重置
+
+### 7.1 查询当前库模式与概要：`GET /api/v2/env`
+
+返回当前激活模式（`prod` 正式库 `data/fleet.db` 或 `demo` 演示库 `data/fleet_demo.db`）、`env_override` 以及两套库的实时记录数统计。
+
+### 7.2 切换数据库模式：`POST /api/v2/env/switch`
+
+请求体：`{"mode": "demo"}` 或 `{"mode": "prod"}`。首次切换至 `demo` 若尚未建库将自动克隆并注入全场景演示数据；Web 大屏与 Fleet V2 飞书长连接机器人无需重启即可实时同步切换。
+
+### 7.3 一键重置演示库：`POST /api/v2/env/demo/reset`
+
+硬编码仅允许操作 `data/fleet_demo.db`（严禁触碰正式 `data/fleet.db`）：从正式库底表重新克隆并恢复完整演示剧情（多月红黄绿工单、全车型 3D 维修记录、年检/保险/报废到期提醒、调拨/更名/合并/新建/新购/报废事件、市场比价样本与规则审计留痕）。

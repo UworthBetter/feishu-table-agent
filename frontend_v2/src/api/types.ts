@@ -653,3 +653,38 @@ export interface ExcelImportResponse {
   summary: Record<string, number>
   warnings: string[]
 }
+
+/* ------------------------------------------------------------------ */
+/* 7. Dual-DB Environment Switch & Demo Sandbox                        */
+/* ------------------------------------------------------------------ */
+
+export type DbMode = 'prod' | 'demo'
+
+export interface EnvDbSummary {
+  exists: boolean
+  orgs: number
+  vehicles: number
+  repair_orders: number
+  pending_orders: number
+  asset_events: number
+  external_suppliers: number
+  rule_audit_logs: number
+}
+
+export interface EnvStatusResponse {
+  mode: DbMode
+  active_db: string
+  env_override: boolean
+  updated_at: string
+  prod: EnvDbSummary
+  demo: EnvDbSummary
+}
+
+export interface EnvSwitchResponse extends EnvStatusResponse {
+  ok: boolean
+}
+
+export interface EnvResetResponse extends EnvStatusResponse {
+  ok: boolean
+  seed_summary: Record<string, unknown>
+}
