@@ -1,0 +1,1734 @@
+{
+  "generatedAt": "2026-12-17T08:07:00.187Z",
+  "source": "真实配件价目表 real_vehicle_table_lite.xlsx「合并」表（data/sample_parts.json）",
+  "assemblies": [
+    "车身外壳",
+    "动力与油液三滤",
+    "四轮与轮胎",
+    "离合/传动底盘",
+    "灯具与雨刮",
+    "电气/作业总成"
+  ],
+  "other": "其他/未归类",
+  "vehicles": [
+    {
+      "id": "suU90657",
+      "plate": "苏U90657",
+      "type": "轻型自卸货车",
+      "model": "dump",
+      "info": [
+        [
+          "车辆类型",
+          "轻型自卸货车"
+        ],
+        [
+          "财务编号",
+          "CJ-Y-10009"
+        ],
+        [
+          "资产原值",
+          "135,115.05 元"
+        ],
+        [
+          "折旧状态",
+          "已满折旧"
+        ],
+        [
+          "候选轮胎规格",
+          "185R15"
+        ]
+      ],
+      "partsSource": "配件价目表（合并）· 车辆大类「轻型自卸货车」34 条（原表第 5–38 行）+「通用」3 条",
+      "hasParts": true,
+      "parts": [
+        {
+          "row": 5,
+          "category": "轻型自卸货车",
+          "name": "机油",
+          "spec": "15W40/4L",
+          "unit": "桶",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 6,
+          "category": "轻型自卸货车",
+          "name": "空气滤芯",
+          "spec": "PU/50",
+          "unit": "只",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 7,
+          "category": "轻型自卸货车",
+          "name": "机油滤芯",
+          "spec": "全柴JX/60",
+          "unit": "只",
+          "price": 60,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 8,
+          "category": "轻型自卸货车",
+          "name": "柴油滤芯",
+          "spec": "CXY*120",
+          "unit": "只",
+          "price": 120,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 9,
+          "category": "轻型自卸货车",
+          "name": "油水分离器",
+          "spec": "CXY*150",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 10,
+          "category": "轻型自卸货车",
+          "name": "轮胎",
+          "spec": "185R15",
+          "unit": "只",
+          "price": 380,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 11,
+          "category": "轻型自卸货车",
+          "name": "压盘总成三级减震",
+          "spec": "全柴专用",
+          "unit": "件",
+          "price": 310,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 12,
+          "category": "轻型自卸货车",
+          "name": "离合器钢片三级减震",
+          "spec": "全柴专用",
+          "unit": "件",
+          "price": 180,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 13,
+          "category": "轻型自卸货车",
+          "name": "离合/分离轴承总成",
+          "spec": "98611K",
+          "unit": "只",
+          "price": 100,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 14,
+          "category": "轻型自卸货车",
+          "name": "传感器Q5",
+          "spec": "24V",
+          "unit": "只",
+          "price": 120,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 15,
+          "category": "轻型自卸货车",
+          "name": "起动机总成",
+          "spec": "12V/全柴",
+          "unit": "件",
+          "price": 650,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 16,
+          "category": "轻型自卸货车",
+          "name": "全车打黄油",
+          "spec": "保养",
+          "unit": "辆",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 17,
+          "category": "轻型自卸货车",
+          "name": "车厢栏板方管",
+          "spec": "4*6",
+          "unit": "根",
+          "price": 95,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 18,
+          "category": "轻型自卸货车",
+          "name": "扁铁",
+          "spec": "3*3",
+          "unit": "根",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 19,
+          "category": "轻型自卸货车",
+          "name": "发电机皮带",
+          "spec": "17AV",
+          "unit": "根",
+          "price": 65,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 20,
+          "category": "轻型自卸货车",
+          "name": "碟刹刹车片",
+          "spec": "前轮专用轮",
+          "unit": "套",
+          "price": 110,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 21,
+          "category": "轻型自卸货车",
+          "name": "横拉杆球头",
+          "spec": "BJ1041",
+          "unit": "只",
+          "price": 75,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 22,
+          "category": "轻型自卸货车",
+          "name": "转向主销修理包",
+          "spec": "B/20*18",
+          "unit": "套",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 23,
+          "category": "轻型自卸货车",
+          "name": "变速箱/飞轮齿圈",
+          "spec": "132齿",
+          "unit": "件",
+          "price": 185,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 24,
+          "category": "轻型自卸货车",
+          "name": "变速箱/飞轮壳总成",
+          "spec": "云内y533",
+          "unit": "套",
+          "price": 675,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 25,
+          "category": "轻型自卸货车",
+          "name": "变速箱/曲轴油封",
+          "spec": "85*110",
+          "unit": "只",
+          "price": 55,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 26,
+          "category": "轻型自卸货车",
+          "name": "传动轴/十字节",
+          "spec": "140/175",
+          "unit": "套",
+          "price": 95,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 27,
+          "category": "轻型自卸货车",
+          "name": "电动摇装机总成",
+          "spec": "24V",
+          "unit": "件",
+          "price": 315,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 28,
+          "category": "轻型自卸货车",
+          "name": "转向语音喇叭",
+          "spec": "24V，含安装",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "灯具与雨刮"
+        },
+        {
+          "row": 29,
+          "category": "轻型自卸货车",
+          "name": "空调压缩机总成",
+          "spec": "24V",
+          "unit": "件",
+          "price": 980,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 30,
+          "category": "轻型自卸货车",
+          "name": "空调专用皮带",
+          "spec": "盖茨17V245",
+          "unit": "根",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 31,
+          "category": "轻型自卸货车",
+          "name": "验车/车辆年审",
+          "spec": "车辆严重超出总质量",
+          "unit": "辆",
+          "price": 2600,
+          "nameFilled": false,
+          "assembly": "其他/未归类"
+        },
+        {
+          "row": 32,
+          "category": "轻型自卸货车",
+          "name": "里程表传感器",
+          "spec": "P*24V",
+          "unit": "只",
+          "price": 95,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 33,
+          "category": "轻型自卸货车",
+          "name": "反光镜",
+          "spec": "方",
+          "unit": "只",
+          "price": 80,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 34,
+          "category": "轻型自卸货车",
+          "name": "空调膨胀阀",
+          "spec": "24V",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 35,
+          "category": "轻型自卸货车",
+          "name": "齿轮泵限压阀",
+          "spec": "24V",
+          "unit": "只",
+          "price": 95,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 36,
+          "category": "轻型自卸货车",
+          "name": "水泵皮带",
+          "spec": 841,
+          "unit": "根",
+          "price": 120,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 37,
+          "category": "轻型自卸货车",
+          "name": "发电机总成",
+          "spec": "24V",
+          "unit": "件",
+          "price": 750,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 38,
+          "category": "轻型自卸货车",
+          "name": "水泵整件",
+          "spec": "QC14001",
+          "unit": "件",
+          "price": 385,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 2,
+          "category": "通用",
+          "name": "补胎",
+          "spec": "流动补胎：到店",
+          "unit": "次",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 3,
+          "category": "通用",
+          "name": "补胎",
+          "spec": "流动补胎：南丰、兆丰、永联",
+          "unit": "次",
+          "price": 100,
+          "nameFilled": true,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 4,
+          "category": "通用",
+          "name": "补胎",
+          "spec": "流动补胎：东沙",
+          "unit": "次",
+          "price": 150,
+          "nameFilled": true,
+          "assembly": "四轮与轮胎"
+        }
+      ],
+      "dist": {
+        "车身外壳": 3,
+        "动力与油液三滤": 9,
+        "四轮与轮胎": 4,
+        "离合/传动底盘": 11,
+        "灯具与雨刮": 1,
+        "电气/作业总成": 8,
+        "其他/未归类": 1
+      }
+    },
+    {
+      "id": "suEYG508",
+      "plate": "苏EYG508",
+      "type": "重型载货专项作业车（高压清洗车）",
+      "model": "washer",
+      "info": [
+        [
+          "车辆类型",
+          "重型载货专项作业车"
+        ],
+        [
+          "专项用途",
+          "高压清洗车"
+        ]
+      ],
+      "partsSource": "配件价目表（合并）· 车辆大类「重型载货专项作业车（高压清洗车）」120 条（原表第 280–400 行）+「通用」3 条",
+      "hasParts": true,
+      "parts": [
+        {
+          "row": 280,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "机油",
+          "spec": "15W40/18L",
+          "unit": "桶",
+          "price": 550,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 281,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "机油滤芯",
+          "spec": "JX",
+          "unit": "只",
+          "price": 85,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 282,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "空气滤芯",
+          "spec": "PU",
+          "unit": "只",
+          "price": 135,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 283,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "机油",
+          "spec": "15W40/4L",
+          "unit": "桶",
+          "price": 120,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 284,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "副机油滤芯",
+          "spec": "JX",
+          "unit": "只",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 285,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "副空气滤芯",
+          "spec": "PU",
+          "unit": "只",
+          "price": 110,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 286,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "全车打黄油",
+          "spec": "车辆保养",
+          "unit": "辆",
+          "price": 75,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 287,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "柴油滤芯",
+          "spec": "CX",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 288,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "油水分离器总成",
+          "spec": "YS",
+          "unit": "只",
+          "price": 260,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 289,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "转向喇叭",
+          "spec": "24V",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "灯具与雨刮"
+        },
+        {
+          "row": 290,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "康明斯氮氧传感器",
+          "spec": "24V",
+          "unit": "件",
+          "price": 1150,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 291,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "抽水发动机总成",
+          "spec": "常州178",
+          "unit": "件",
+          "price": 4000,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 292,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "高压水泵总成",
+          "spec": "中联",
+          "unit": "件",
+          "price": 3100,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 293,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "尿素泵模块",
+          "spec": "24V",
+          "unit": "件",
+          "price": 1750,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 294,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "空滤总成",
+          "spec": "柴油机",
+          "unit": "套",
+          "price": 130,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 295,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "风扇减震器",
+          "spec": "东风康明斯",
+          "unit": "件",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 296,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "阀门",
+          "spec": "DN50",
+          "unit": "只",
+          "price": 125,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 297,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "传动轴十字街",
+          "spec": "38mm",
+          "unit": "只",
+          "price": 95,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 298,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水管",
+          "spec": "加厚层/钢丝管3寸1米",
+          "unit": "米",
+          "price": 55,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 299,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水管卡箍",
+          "spec": "45粗",
+          "unit": "个",
+          "price": 30,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 300,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "抽水泵过滤网",
+          "spec": "20CM",
+          "unit": "只",
+          "price": 35,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 301,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "后高压水管密封衬垫",
+          "spec": "120/120",
+          "unit": "只",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 302,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "后高压水管专用密封垫",
+          "spec": "120/120",
+          "unit": "只",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 303,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱取力器总成",
+          "spec": "法士特",
+          "unit": "套",
+          "price": 950,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 304,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "后尾灯总成",
+          "spec": "24V",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "灯具与雨刮"
+        },
+        {
+          "row": 305,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "载重全刚丝轮胎",
+          "spec": "275/80",
+          "unit": "只",
+          "price": 1350,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 306,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "高压水泵传动轴伸缩健总成",
+          "spec": "1M",
+          "unit": "件",
+          "price": 290,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 307,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水泵原装过滤芯",
+          "spec": "中联",
+          "unit": "只",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 308,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "高压水泵回水阀",
+          "spec": "加厚款",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 309,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱一轴总成",
+          "spec": "陕西法士特",
+          "unit": "只",
+          "price": 385,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 310,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱一轴成轴承",
+          "spec": "陕西法士特",
+          "unit": "只",
+          "price": 120,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 311,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "5挡专用齿轮整件",
+          "spec": "陕西法士特",
+          "unit": "只",
+          "price": 235,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 312,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱密封纸垫",
+          "spec": "陕西法士特",
+          "unit": "只",
+          "price": 55,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 313,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "卡簧",
+          "spec": "陕西法士特",
+          "unit": "只",
+          "price": 45,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 314,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "主齿止推片",
+          "spec": "陕西法士特",
+          "unit": "只",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 315,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "二轴/专用六角件",
+          "spec": "陕西法士特",
+          "unit": "只",
+          "price": 15,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 316,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "分离轴承",
+          "spec": "东风天锦",
+          "unit": "只",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 317,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "一轴油封",
+          "spec": 5070,
+          "unit": "只",
+          "price": 55,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 318,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "清洗剂瓶",
+          "spec": "450g",
+          "unit": "瓶",
+          "price": 15,
+          "nameFilled": false,
+          "assembly": "其他/未归类"
+        },
+        {
+          "row": 319,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "红胶",
+          "spec": "100g",
+          "unit": "支",
+          "price": 20,
+          "nameFilled": false,
+          "assembly": "其他/未归类"
+        },
+        {
+          "row": 320,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "专用调压阀纯铜",
+          "spec": "中联",
+          "unit": "件",
+          "price": 750,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 321,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "排气开关",
+          "spec": "24V",
+          "unit": "只",
+          "price": 120,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 322,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱压盘总成",
+          "spec": "东风天锦",
+          "unit": "件",
+          "price": 780,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 323,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱离合钢片",
+          "spec": "东风天锦",
+          "unit": "件",
+          "price": 510,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 324,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱分离轴承",
+          "spec": "东风天锦",
+          "unit": "只",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 325,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱导向轴承",
+          "spec": "NSK/6305",
+          "unit": "只",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 326,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "前/后刹车分泵",
+          "spec": "东风车/专用件",
+          "unit": "件",
+          "price": 280,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 327,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "车辆定位/路程检测GPS定位仪",
+          "spec": "G500",
+          "unit": "件",
+          "price": 450,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 328,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "一轴盖/总成",
+          "spec": "东风法士特",
+          "unit": "只",
+          "price": 110,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 329,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱二轴总成",
+          "spec": "东风法士特",
+          "unit": "只",
+          "price": 680,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 330,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "一档主齿",
+          "spec": "东风法士特",
+          "unit": "只",
+          "price": 235,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 331,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "主齿止推片",
+          "spec": "东风法士特",
+          "unit": "只",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 332,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "发动机水管",
+          "spec": "东风原件原件",
+          "unit": "件",
+          "price": 110,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 333,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "机油散热器片",
+          "spec": "东风康明斯",
+          "unit": "只",
+          "price": 580,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 334,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "热器垫子",
+          "spec": "东风康明斯",
+          "unit": "只",
+          "price": 55,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 335,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "排气管卡扣",
+          "spec": "130mm",
+          "unit": "只",
+          "price": 25,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 336,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "油底壳垫",
+          "spec": "东风康明斯",
+          "unit": "只",
+          "price": 70,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 337,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "上盖垫",
+          "spec": "康明斯",
+          "unit": "只",
+          "price": 55,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 338,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "机油滤网",
+          "spec": "东风",
+          "unit": "只",
+          "price": 350,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 339,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "洒水/阀门",
+          "spec": "N50",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 340,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水箱",
+          "spec": "铝上盖原件",
+          "unit": "件",
+          "price": 410,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 341,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "启动调压阀",
+          "spec": "24V",
+          "unit": "件",
+          "price": 230,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 342,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "节温器",
+          "spec": "SD75",
+          "unit": "只",
+          "price": 120,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 343,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "空调压缩机",
+          "spec": "24V",
+          "unit": "件",
+          "price": 780,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 344,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "发电机专用皮带",
+          "spec": "8PK",
+          "unit": "只",
+          "price": 155,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 345,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "刹车分泵",
+          "spec": "东风",
+          "unit": "只",
+          "price": 110,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 346,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "电子气控阀",
+          "spec": "24V",
+          "unit": "只",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 347,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "刹车专用/阀接头",
+          "spec": "24mm",
+          "unit": "只",
+          "price": 15,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 348,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "后轮/刹车片",
+          "spec": "东风153",
+          "unit": "片",
+          "price": 45,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 349,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "铆钉",
+          "spec": "纯铜",
+          "unit": "个",
+          "price": 112,
+          "nameFilled": false,
+          "assembly": "其他/未归类"
+        },
+        {
+          "row": 350,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "前后轮/油封",
+          "spec": "85/110",
+          "unit": "只",
+          "price": 35,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 352,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "刹车继动阀",
+          "spec": "东风天锦",
+          "unit": "只",
+          "price": 210,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 353,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "刹车调成臂",
+          "spec": "东风天锦",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 354,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "打气泵出气管",
+          "spec": "55mm",
+          "unit": "件",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 355,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "后桥专用/东风天锦加厚款整架/钢板总成",
+          "spec": "法士特",
+          "unit": "件",
+          "price": 4500,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 356,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱/中间轴四档齿",
+          "spec": "中联",
+          "unit": "件",
+          "price": 430,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 357,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱一轴/轴承",
+          "spec": "中联",
+          "unit": "件",
+          "price": 135,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 358,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "速箱/纸垫",
+          "spec": "山西大同",
+          "unit": "套",
+          "price": 45,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 359,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱二轴螺母",
+          "spec": 58,
+          "unit": "个",
+          "price": 35,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 360,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱二轴四档齿轮",
+          "spec": "山西大同",
+          "unit": "只",
+          "price": 295,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 361,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱二轴/轴承",
+          "spec": "CT6395",
+          "unit": "件",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 362,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "七档齿轮座",
+          "spec": "山西大同",
+          "unit": "件",
+          "price": 75,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 363,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱/齿轮机械压齿主齿",
+          "spec": "山西大同",
+          "unit": "件",
+          "price": 200,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 364,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "取力器原件配件/总成",
+          "spec": "法士特",
+          "unit": "件",
+          "price": 1350,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 365,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "涨紧轮",
+          "spec": "东风康明斯",
+          "unit": "只",
+          "price": 235,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 366,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "惰轮",
+          "spec": "东风康明斯",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 367,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "加粗钢丝管专用外径",
+          "spec": "80粗",
+          "unit": "米",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 368,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水泵总成",
+          "spec": "中联，包含安装",
+          "unit": "件",
+          "price": 4000,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 369,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "反光镜支架总成",
+          "spec": "东风天锦",
+          "unit": "套",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 370,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "大方镜",
+          "spec": "东风天锦",
+          "unit": "只",
+          "price": 98,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 371,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "小方镜下视镜",
+          "spec": "东风天锦",
+          "unit": "只",
+          "price": 75,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 372,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "前轮轴承",
+          "spec": 32333,
+          "unit": "只",
+          "price": 85,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 373,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "后轴承",
+          "spec": 7215,
+          "unit": "只",
+          "price": 110,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 374,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水泵总成",
+          "spec": "东风康明斯",
+          "unit": "件",
+          "price": 375,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 375,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "温控压力开关",
+          "spec": "24V",
+          "unit": "只",
+          "price": 60,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 376,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "变速箱齿轮油",
+          "spec": "85W90*4L",
+          "unit": "桶",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 377,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "防油垫",
+          "spec": "东风",
+          "unit": "只",
+          "price": 100,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 378,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "空调压缩机",
+          "spec": "24V",
+          "unit": "个",
+          "price": 750,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 379,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "空调冷媒",
+          "spec": "250g",
+          "unit": "瓶",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 380,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "空调盖茨专用皮带",
+          "spec": "8PK",
+          "unit": "只",
+          "price": 155,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 381,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "骆驼电瓶",
+          "spec": "QW-90/ZHI",
+          "unit": "只",
+          "price": 550,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 382,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "转向保险丝",
+          "spec": "35a",
+          "unit": "只",
+          "price": 5,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 383,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水泵叶轮",
+          "spec": "350mm",
+          "unit": "只",
+          "price": 450,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 384,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "叶轮螺帽",
+          "spec": "3.5mm",
+          "unit": "只",
+          "price": 35,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 385,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "进出垫子",
+          "spec": "100/120",
+          "unit": "只",
+          "price": 25,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 386,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "前/后轮/油封",
+          "spec": "140/175",
+          "unit": "只",
+          "price": 35,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 387,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "水封",
+          "spec": "50mm",
+          "unit": "只",
+          "price": 150,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 388,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "驱动齿轮",
+          "spec": "法士特",
+          "unit": "只",
+          "price": 260,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 389,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "驱动轴承",
+          "spec": "HR6395",
+          "unit": "只",
+          "price": 85,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 390,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "传动轴中间支架",
+          "spec": "孔距280",
+          "unit": "件",
+          "price": 320,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 391,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "倒车镜支架总成",
+          "spec": "东风天锦",
+          "unit": "件",
+          "price": 320,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 392,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "车门锁块",
+          "spec": "东风天锦",
+          "unit": "只",
+          "price": 195,
+          "nameFilled": false,
+          "assembly": "车身外壳"
+        },
+        {
+          "row": 393,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "方向机助力泵总成",
+          "spec": "DF7400",
+          "unit": "件",
+          "price": 475,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 394,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "油壶/滤芯",
+          "spec": "15cm",
+          "unit": "只",
+          "price": 75,
+          "nameFilled": false,
+          "assembly": "动力与油液三滤"
+        },
+        {
+          "row": 395,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "全刚丝新轮胎整套",
+          "spec": "9.00R20/以旧换新",
+          "unit": "只",
+          "price": 1280,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 396,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "全刚丝新轮胎整套",
+          "spec": "10.00R2/以旧换新",
+          "unit": "只",
+          "price": 1350,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 397,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "挂档操纵机构总成",
+          "spec": "东风天锦",
+          "unit": "件",
+          "price": 275,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 398,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "档位手丙球",
+          "spec": "7档",
+          "unit": "只",
+          "price": 55,
+          "nameFilled": false,
+          "assembly": "离合/传动底盘"
+        },
+        {
+          "row": 399,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "鸭嘴喷头",
+          "spec": "铝",
+          "unit": "件",
+          "price": 175,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 400,
+          "category": "重型载货专项作业车\n（高压清洗车）",
+          "name": "暖风电机",
+          "spec": "24V东风专用",
+          "unit": "件",
+          "price": 265,
+          "nameFilled": false,
+          "assembly": "电气/作业总成"
+        },
+        {
+          "row": 2,
+          "category": "通用",
+          "name": "补胎",
+          "spec": "流动补胎：到店",
+          "unit": "次",
+          "price": 50,
+          "nameFilled": false,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 3,
+          "category": "通用",
+          "name": "补胎",
+          "spec": "流动补胎：南丰、兆丰、永联",
+          "unit": "次",
+          "price": 100,
+          "nameFilled": true,
+          "assembly": "四轮与轮胎"
+        },
+        {
+          "row": 4,
+          "category": "通用",
+          "name": "补胎",
+          "spec": "流动补胎：东沙",
+          "unit": "次",
+          "price": 150,
+          "nameFilled": true,
+          "assembly": "四轮与轮胎"
+        }
+      ],
+      "dist": {
+        "车身外壳": 5,
+        "动力与油液三滤": 27,
+        "四轮与轮胎": 10,
+        "离合/传动底盘": 42,
+        "灯具与雨刮": 2,
+        "电气/作业总成": 34,
+        "其他/未归类": 3
+      }
+    },
+    {
+      "id": "fen07",
+      "plate": "粉07",
+      "type": "扫路车（非机动车）",
+      "model": "sweeper",
+      "info": [
+        [
+          "车辆类型",
+          "扫路车"
+        ],
+        [
+          "资产编号",
+          "CD-JX-00009"
+        ],
+        [
+          "资产原值",
+          "145,299.15 元"
+        ],
+        [
+          "启用日期",
+          "2017-10-29"
+        ],
+        [
+          "所在项目",
+          "钢村嘉园"
+        ],
+        [
+          "使用状态",
+          "在用"
+        ]
+      ],
+      "photo": "./assets/saoluche_CD-JX-00009.jpg",
+      "photoCaption": "粉07 扫路车 CD-JX-00009 资产实拍图",
+      "refPhoto": "./assets/baojieche_CD-Y-10064.jpg",
+      "refPhotoCaption": "同类非机动车实拍：电动三轮双桶保洁车 CD-Y-10064（仅作参考）",
+      "partsSource": "暂无非机动车专属配件价目表（待导入或手动填报）",
+      "hasParts": false,
+      "noPartsNote": "配件表中「重型载货专项作业车（扫路车）」大类（44 条）为机动车重型扫路车价目，未确认适用于粉07，未作套用。",
+      "parts": [],
+      "dist": {
+        "车身外壳": 0,
+        "动力与油液三滤": 0,
+        "四轮与轮胎": 0,
+        "离合/传动底盘": 0,
+        "灯具与雨刮": 0,
+        "电气/作业总成": 0,
+        "其他/未归类": 0
+      }
+    }
+  ]
+}

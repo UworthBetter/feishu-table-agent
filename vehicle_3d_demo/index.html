@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%274%27 y=%274%27 width=%278%27 height=%278%27 transform=%27rotate(45 8 8)%27 fill=%27%234fd8ff%27/%3E%3C/svg%3E" />
+    <title>环卫车辆 3D 爆炸拆解 · 零件查看演示</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <div class="brand">
+          <div class="logo"><span></span></div>
+          <div>
+            <h1>环卫车辆 3D 爆炸拆解 · 零件查看</h1>
+            <p>演示 Demo ｜ 配件价格来自真实配件价目表（合并）· 逐字引用，不做补全</p>
+          </div>
+        </div>
+        <nav id="switcher"></nav>
+        <div class="src-badge" id="srcBadge"></div>
+      </header>
+
+      <aside id="left" class="panel"></aside>
+
+      <main id="stage">
+        <canvas id="three"></canvas>
+        <svg id="leaders"></svg>
+        <div id="labels"></div>
+        <div id="tooltip"></div>
+        <div id="stageHud">
+          <div class="hud-title" id="hudTitle"></div>
+          <div class="hud-sub">拖拽旋转 · 滚轮缩放 · 右键平移 · 单击总成聚焦</div>
+        </div>
+        <div id="loading">三维场景加载中…</div>
+      </main>
+
+      <aside id="right" class="panel"></aside>
+
+      <footer id="bottombar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">外壳模式</span>
+          <div class="seg" id="shellSeg">
+            <button data-mode="solid" class="on">实体</button>
+            <button data-mode="xray">半透明 X 光透视</button>
+          </div>
+        </div>
+        <button id="explodeBtn" class="primary">一键爆炸拆解</button>
+        <div class="ctrl-group slider-group">
+          <span class="ctrl-label">拆解进度</span>
+          <input id="explodeSlider" type="range" min="0" max="100" step="1" value="0" />
+          <span id="explodeVal">0%</span>
+        </div>
+        <div id="legend"></div>
+        <button id="resetBtn" class="ghost">复位视角</button>
+      </footer>
+    </div>
+
+    <div id="modal" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2>报修单预览</h2>
+            <span class="demo-tag">演示预览 · 不会提交任何数据</span>
+          </div>
+          <button id="modalClose" class="ghost">关闭</button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

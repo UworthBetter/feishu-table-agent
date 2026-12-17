@@ -1,0 +1,19 @@
+{
+  "name": "vehicle_3d_demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "车辆 3D 爆炸拆解 + 零件查看演示（Three.js + Vite）",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "dev": "node scripts/build-data.mjs && vite",
+    "build": "node scripts/build-data.mjs && vite build",
+    "preview": "vite preview",
+    "shot": "python3 scripts/screenshot.py"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.187.0",
+    "vite": "^8.4.4"
+  }
+}
