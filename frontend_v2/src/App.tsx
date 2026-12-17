@@ -8,9 +8,9 @@ import { lazy, Suspense } from 'react'
 // 按路由拆包：echarts（总看板）与 React Flow（留痕画布）互不拖累首屏
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const TracePage = lazy(() => import('./pages/trace/TracePage').then((m) => ({ default: m.TracePage })))
-const PanoramaPage = lazy(() => import('./pages/placeholders/Placeholders').then((m) => ({ default: m.PanoramaPage })))
-const VehiclePage = lazy(() => import('./pages/placeholders/Placeholders').then((m) => ({ default: m.VehiclePage })))
-const CatalogPage = lazy(() => import('./pages/placeholders/Placeholders').then((m) => ({ default: m.CatalogPage })))
+const PanoramaPage = lazy(() => import('./pages/panorama/PanoramaPage').then((m) => ({ default: m.PanoramaPage })))
+const VehiclePage = lazy(() => import('./pages/vehicle/VehiclePage').then((m) => ({ default: m.VehiclePage })))
+const CatalogPage = lazy(() => import('./pages/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })))
 
 /** 旧路径 /pricing 保留 query 重定向到 /trace */
 function PricingRedirect() {
@@ -19,7 +19,7 @@ function PricingRedirect() {
 }
 
 /** 整屏应用（画布类页面）：占满视口高度、自身不滚动 */
-const FILL_PAGES = new Set(['/trace'])
+const FILL_PAGES = new Set(['/trace', '/panorama'])
 
 function AnimatedRoutes() {
   const location = useLocation()

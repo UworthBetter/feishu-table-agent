@@ -24,6 +24,8 @@ import type {
   OrdersResponse,
   PanoramaQuery,
   PanoramaResponse,
+  PreviewChangeRequest,
+  PreviewChangeResponse,
   RulesResponse,
   RulesUpdateRequest,
   RulesUpdateResponse,
@@ -147,8 +149,10 @@ export const api = {
   getVehicleLifecycle: (vehicleId: string, signal?: AbortSignal) =>
     request<VehicleLifecycleResponse>(`/vehicles/${enc(vehicleId)}/lifecycle`, { signal }),
 
-  /* 5. 自然语言助手 */
+  /* 5. 自然语言助手与确定性变更预览 */
   agentChat: (body: AgentChatRequest) => request<AgentChatResponse>('/agent/chat', { method: 'POST', body }),
+  previewChange: (body: PreviewChangeRequest) =>
+    request<PreviewChangeResponse>('/changes/preview', { method: 'POST', body }),
   commitChange: (draftId: string) =>
     request<CommitChangeResponse>(`/changes/${enc(draftId)}/commit`, { method: 'POST' }),
 

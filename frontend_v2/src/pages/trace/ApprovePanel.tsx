@@ -29,16 +29,16 @@ export function ApprovePanel({ order, onApproved, compact }: { order: RepairOrde
   }
 
   return (
-    <div className={compact ? 'flex items-center gap-2' : 'space-y-2.5'}>
-      <div className={compact ? 'flex gap-2' : 'grid grid-cols-2 gap-2'}>
-        <input className={`field ${compact ? 'h-9 w-24' : ''}`} placeholder="审批人" value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
-        <input className={`field ${compact ? 'h-9 w-40' : ''}`} placeholder="审批意见（选填）" value={note} onChange={(e) => setNote(e.target.value)} />
+    <div className={compact ? 'flex flex-wrap items-center gap-2' : 'space-y-2.5'}>
+      <div className={compact ? 'flex min-w-0 flex-1 gap-2' : 'grid grid-cols-2 gap-2'}>
+        <input className={`field ${compact ? 'h-9 w-20 shrink-0' : ''}`} placeholder="审批人" value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
+        <input className={`field ${compact ? 'h-9 min-w-[100px] flex-1' : ''}`} placeholder="审批意见（选填）" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
-      <div className="flex gap-2">
-        <button disabled={!!busy} onClick={() => submit('approved')} className={`btn flex-1 border border-state-good/40 bg-state-good/15 text-state-good hover:bg-state-good/25 ${compact ? 'h-9' : ''}`}>
+      <div className="flex shrink-0 gap-2">
+        <button disabled={!!busy} onClick={() => submit('approved')} className={`btn whitespace-nowrap flex-1 border border-state-good/40 bg-state-good/15 text-state-good hover:bg-state-good/25 ${compact ? 'h-9 px-3' : ''}`}>
           {busy === 'approved' ? '提交中…' : decided ? '改为放行' : '放行'}
         </button>
-        <button disabled={!!busy} onClick={() => submit('rejected')} className={`btn flex-1 border border-state-critical/40 bg-state-critical/10 text-state-critical hover:bg-state-critical/20 ${compact ? 'h-9' : ''}`}>
+        <button disabled={!!busy} onClick={() => submit('rejected')} className={`btn whitespace-nowrap flex-1 border border-state-critical/40 bg-state-critical/10 text-state-critical hover:bg-state-critical/20 ${compact ? 'h-9 px-3' : ''}`}>
           {busy === 'rejected' ? '提交中…' : decided ? '改为驳回' : '驳回'}
         </button>
       </div>

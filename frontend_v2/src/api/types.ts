@@ -385,18 +385,74 @@ export interface MaintenanceSuggestion {
   message: string
 }
 
+export interface VehicleAssetEvent {
+  id: number
+  event_type: string
+  from_org_id: string | null
+  from_org_name: string
+  to_org_id: string | null
+  to_org_name: string
+  payload: Record<string, unknown>
+  note: string
+  created_at: ISODateTime
+}
+
+export interface VehicleLifecycleCard {
+  vehicle_id: string
+  sticker_code: string | null
+  sticker_color: string | null
+  sticker_num: number | null
+  plate: string | null
+  is_motor: boolean
+  vehicle_type: string | null
+  model: string | null
+  contract_category: string | null
+  assigned_supplier: string | null
+  status: VehicleStatus | string
+  org_id: string | null
+  division?: string | null
+  dept: string | null
+  project_name: string | null
+  org_status: string | null
+  asset_code?: string
+  asset_type?: string
+  unit_original_value: Yuan | null
+  expected_life_months: number | null
+  depreciated_months: number | null
+  residual_value: Yuan | null
+  start_date: ISODate | null
+  purchase_date: ISODate | null
+  inspection_due_date: ISODate | null
+  planned_scrap_date: ISODate | null
+  actual_scrap_date: ISODate | null
+  insurance_start_date: ISODate | null
+  insurance_due_date: ISODate | null
+  insurance_premium_fen: Fen | null
+  claimed_this_year: boolean | null
+  annual_claim_fen: Fen | null
+  model_3d_key: string | null
+  depreciation_ratio: number | null
+  depreciation_status: DepreciationBucket
+  effective_planned_scrap_date: ISODate | null
+  reminders: {
+    kind: ReminderKind
+    code: string
+    due_date: ISODate
+    days_left: number
+    threshold_days: number
+    level: TrafficLight
+    message: string
+  }[]
+  recent_12m_repair_fen: Fen
+  repair_to_value_ratio: number | null
+  lifecycle_warnings: LifecycleWarning[]
+  [extra: string]: unknown
+}
+
 export interface VehicleLifecycleResponse {
-  vehicle: Record<string, unknown> & {
-    vehicle_id: string
-    vehicle_type: string | null
-    dept: string | null
-    project_name: string | null
-    status: string
-    depreciation_status: DepreciationBucket
-    model_3d_key: string | null
-  }
+  vehicle: VehicleLifecycleCard
   depreciation_progress: DepreciationProgress
-  asset_events: Record<string, unknown>[]
+  asset_events: VehicleAssetEvent[]
   repair_timeline: RepairOrder[]
   part_wear_by_zone: PartWearZone[]
   maintenance_suggestions: MaintenanceSuggestion[]
@@ -436,6 +492,27 @@ export interface AgentChatResponse {
   pending_drafts: PendingDraft[]
   agent_trace: AgentTraceStep[]
   elapsed_ms: number
+}
+
+export type ChangeAction =
+  | 'create_org'
+  | 'rename_org'
+  | 'merge_org'
+  | 'dissolve_org'
+  | 'transfer_vehicle'
+  | 'buy_vehicle'
+  | 'scrap_vehicle'
+  | 'update_vehicle'
+  | 'update_rule'
+
+export interface PreviewChangeRequest {
+  action: ChangeAction | (string & {})
+  params: Record<string, unknown>
+}
+
+export interface PreviewChangeResponse {
+  ok: boolean
+  draft: PendingDraft
 }
 
 export interface CommitChangeResponse {
@@ -497,9 +574,22 @@ export interface ExternalSuppliersQuery {
   limit?: number
 }
 
+export interface ExternalSupplierItem {
+  id: number
+  part_name: string
+  spec: string
+  vehicle_type: string
+  supplier_name: string
+  price_fen: Fen | null
+  price_yuan: Yuan | null
+  source_url: string
+  snippet: string
+  fetched_at: ISODateTime
+}
+
 export interface ExternalSuppliersResponse {
   total: number
-  items: Record<string, unknown>[]
+  items: ExternalSupplierItem[]
 }
 
 export interface RuleItem {

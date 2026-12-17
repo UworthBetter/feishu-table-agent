@@ -28,6 +28,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 | `GET` | `/api/v2/panorama` | 事业部 → 部门 → 项目 → 车辆树（含健康红黄绿点 + 三表对账摘要） |
 | `GET` | `/api/v2/vehicles/{id}/lifecycle` | 单车 3D 全生命周期页（档案、折旧、事件、维修轴、部位统计、保养建议） |
 | `POST` | `/api/v2/agent/chat` | 自然语言资产/规则管理对话（返回 `pending_drafts` 预览卡） |
+| `POST` | `/api/v2/changes/preview` | 确定性生成组织/车辆/规则变更预览草稿（返回与 `pending_drafts` 同构的 `draft`） |
 | `POST` | `/api/v2/changes/{draft_id}/commit` | 一键提交预览草稿落库并写审计日志 |
 | `GET` | `/api/v2/catalog` | 1,950 条机动车/非机动车全量合同价目检索（FTS5 + 过滤） |
 | `GET` | `/api/v2/suppliers/external` | 合同外联网比价缓存库查询 |
@@ -408,7 +409,40 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 }
 ```
 
-### 5.2 确认提交草稿：`POST /api/v2/changes/{draft_id}/commit`
+### 5.2 确定性变更预览：`POST /api/v2/changes/preview`
+
+不经大模型直接按确定性参数生成变更预览草稿，返回与 `/api/v2/agent/chat` 的 `pending_drafts` 项完全同构的 `draft` 对象，与 `POST /api/v2/changes/{draft_id}/commit` 共用提交闭环。
+
+**Request Body**：
+
+```json
+{
+  "action": "transfer_vehicle",
+  "params": {"vehicle_id": "黄98", "to_org_id": "org_b5834838c6", "note": "节点图调拨"}
+}
+```
+
+**真实返回样例**：
+
+```json
+{
+  "ok": true,
+  "draft": {
+    "draft_id": "draft_37a45c9bcc",
+    "action": "transfer_vehicle",
+    "status": "pending",
+    "preview": {
+      "action": "transfer_vehicle",
+      "before": {"vehicle_id": "黄98", "org_id": "org_8364fe6932", "dept": "物业板块", "project_name": "聚成苑、新丰"},
+      "after": {"vehicle_id": "黄98", "org_id": "org_b5834838c6", "dept": "市容板块", "project_name": "永联环卫", "historical_orders_untouched": 0},
+      "impact_summary": "车辆 黄98（电动三轮双桶保洁车）从「聚成苑、新丰」调拨至「永联环卫」，历史 0 条维修记录归属快照保持原项目不变。"
+    },
+    "created_at": "2026-12-18T00:03:57+08:00"
+  }
+}
+```
+
+### 5.3 确认提交草稿：`POST /api/v2/changes/{draft_id}/commit`
 
 **真实返回样例**：
 

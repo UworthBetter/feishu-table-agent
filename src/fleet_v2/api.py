@@ -24,7 +24,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from src.agents.car_repair.reconcile import reconcile_three_tables
+try:
+    from src.agents.car_repair.reconcile import reconcile_three_tables
+except ImportError:
+    reconcile_three_tables = None  # type: ignore[assignment]
 
 from . import DEFAULT_DB_PATH
 from .agent import FleetAgent
@@ -101,6 +104,11 @@ class AgentChatRequest(BaseModel):
     allow_web_search: bool = Field(False, description="是否允许联网比价")
 
 
+class PreviewChangeRequest(BaseModel):
+    action: str = Field(..., min_length=1, description="组织/车辆或规则变动类型")
+    params: dict[str, Any] = Field(default_factory=dict, description="对应 action 参数对象")
+
+
 class RuleItemUpdate(BaseModel):
     key: str
     value: Any
@@ -134,7 +142,9 @@ def _cached_reconciliation(mtimes: tuple[int, int, int]) -> dict[str, Any]:
 
 
 def _get_reconciliation() -> dict[str, Any]:
-    if not (MOTOR_WORKBOOK.is_file() and FINANCE_WORKBOOK.is_file() and NONMOTOR_WORKBOOK.is_file()):
+    if reconcile_three_tables is None or not (
+        MOTOR_WORKBOOK.is_file() and FINANCE_WORKBOOK.is_file() and NONMOTOR_WORKBOOK.is_file()
+    ):
         return {"summary": {}, "asset_qty_discrepancies": [], "motor_only_in_insurance": [], "motor_only_in_finance": []}
     mtimes = (
         MOTOR_WORKBOOK.stat().st_mtime_ns,
@@ -1019,6 +1029,29 @@ def agent_chat(body: AgentChatRequest) -> dict[str, Any]:
         "agent_trace": result["agent_trace"],
         "elapsed_ms": result["elapsed_ms"],
     }
+
+
+@app.post("/api/v2/changes/preview")
+def api_preview_change(body: PreviewChangeRequest) -> dict[str, Any]:
+    db = _db_path()
+    res = preview_asset_or_rule_change(body.action, body.params, db_path=db)
+    if not res.get("ok"):
+        raise HTTPException(422, res.get("error", "变更预览失败"))
+    conn = get_conn(db)
+    try:
+        r = conn.execute("SELECT * FROM change_drafts WHERE draft_id = ?", (res["draft_id"],)).fetchone()
+        if not r:
+            raise HTTPException(500, "预览草稿生成失败")
+        draft = {
+            "draft_id": r["draft_id"],
+            "action": r["action"],
+            "status": r["status"],
+            "preview": json.loads(r["preview_json"]),
+            "created_at": r["created_at"],
+        }
+    finally:
+        conn.close()
+    return {"ok": True, "draft": draft}
 
 
 @app.post("/api/v2/changes/{draft_id}/commit")

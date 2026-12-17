@@ -45,7 +45,7 @@ export function OrderHud({ order, onApproved, preview }: { order: RepairOrder; o
   const auto = order.approval_status === 'auto_approved'
   const [showApprove, setShowApprove] = useState(false)
   return (
-    <div className="glass grid grid-cols-[minmax(0,0.9fr)_minmax(0,0.75fr)_minmax(0,1.5fr)] items-stretch gap-6 px-5 py-3.5">
+    <div className="glass grid grid-cols-1 items-stretch gap-5 px-5 py-3.5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,0.92fr)_minmax(0,1.45fr)]">
       {/* 三价对比 */}
       <div className="flex flex-col justify-center space-y-2">
         <Bar label="维修点报价" fen={p.declared} max={max} color="#9fb6dd" hint="原文未报价" />
@@ -54,7 +54,7 @@ export function OrderHud({ order, onApproved, preview }: { order: RepairOrder; o
       </div>
 
       {/* 车辆 + 归属 + 穿透 */}
-      <div className="flex min-w-0 items-center gap-4 border-l border-white/[0.05] pl-6">
+      <div className="flex min-w-0 items-center gap-3.5 border-l border-white/[0.05] pl-5">
         <div className="relative grid h-12 w-12 shrink-0 place-items-center">
           <span className="absolute inset-0 rounded-full opacity-25 blur-md" style={{ background: light }} />
           <span className="relative h-8 w-8 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #fff8, ${light} 45%, ${light}55)`, boxShadow: `0 0 22px ${light}` }} />
@@ -72,7 +72,7 @@ export function OrderHud({ order, onApproved, preview }: { order: RepairOrder; o
       </div>
 
       {/* 结论 · 预警 · 审批 */}
-      <div className="flex min-w-0 flex-col justify-center gap-2.5 border-l border-white/[0.05] pl-6">
+      <div className="flex min-w-0 flex-col justify-center gap-2.5 border-l border-white/[0.05] pl-5">
         <div className="flex items-center gap-2.5">
           {v.pass ? <PassBadge /> : <span className="text-[15px] font-semibold" style={{ color: vc }}>{v.title}</span>}
           <span className="truncate text-[12px] text-ink-500">{v.desc}</span>

@@ -170,7 +170,7 @@ export function TracePage() {
   const onApproved = (o: RepairOrder) => {
     feed.patchOrder(o)
     setReplayToken(`${o.id}:${o.approval_status}:${Date.now()}`)
-    toast('success', `${o.id} 已${approvalLabel(o.approval_status)}，留痕已写入`)
+    toast('success', `${o.id} ${approvalLabel(o.approval_status)}，留痕已写入`)
     void feed.refresh()
   }
 

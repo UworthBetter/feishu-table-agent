@@ -377,9 +377,12 @@ def _format_vehicle_card(conn: sqlite3.Connection, v: sqlite3.Row, rules: dict[s
         "assigned_supplier": assigned_sup,
         "status": v["status"],
         "org_id": v["org_id"],
+        "division": org["division"] if org else "",
         "dept": org["dept"] if org else "",
         "project_name": org["project_name"] if org else v["raw_project"],
         "org_status": org["status"] if org else "",
+        "asset_code": v["asset_code"],
+        "asset_type": v["asset_type"],
         "unit_original_value": v["unit_original_value"],
         "expected_life_months": v["expected_life_months"],
         "depreciated_months": v["depreciated_months"],
@@ -1066,7 +1069,13 @@ def preview_asset_or_rule_change(
             }
             preview.update({
                 "before": {"source": dict(src), "target": dict(dst), "source_active_vehicles": len(active_vehs), "source_historical_orders": hist_orders},
-                "after": {"source_status": "merged", "merged_into_id": dst["id"], "moved_vehicles_count": len(active_vehs), "historical_orders_preserved": hist_orders},
+                "after": {
+                    "source_status": "merged",
+                    "merged_into_id": dst["id"],
+                    "moved_vehicles_count": len(active_vehs),
+                    "vehicle_ids_to_move": active_vehs,
+                    "historical_orders_preserved": hist_orders,
+                },
                 "impact_summary": f"将「{src['project_name']}」软合并入「{dst['project_name']}」：{len(active_vehs)} 辆在用车辆批量调入目标项目，原项目 {hist_orders} 条历史维修账目快照永久保留不串账。",
             })
 
@@ -1102,6 +1111,19 @@ def preview_asset_or_rule_change(
                         return {"ok": False, "error": f"项目「{src['project_name']}」尚有 {len(active_ids)} 辆在用车辆，解散前必须指定有效的调拨目标项目（transfer_to_project）"}
                     transfer_map[vid] = default_dst["id"]
             hist_orders = conn.execute("SELECT COUNT(*) FROM repair_orders WHERE org_id_snapshot = ?", (src["id"],)).fetchone()[0]
+            target_org_ids = list(dict.fromkeys(transfer_map.values()))
+            target_orgs_list: list[dict[str, Any]] = []
+            if target_org_ids:
+                placeholders = ",".join("?" for _ in target_org_ids)
+                for tr in conn.execute(
+                    f"SELECT id, dept, project_name FROM orgs WHERE id IN ({placeholders})",
+                    target_org_ids,
+                ).fetchall():
+                    target_orgs_list.append({
+                        "org_id": tr["id"],
+                        "dept": tr["dept"],
+                        "project_name": tr["project_name"],
+                    })
             resolved_params = {
                 "org_id": src["id"],
                 "project_name": src["project_name"],
@@ -1110,7 +1132,13 @@ def preview_asset_or_rule_change(
             }
             preview.update({
                 "before": {"org": dict(src), "active_vehicles_count": len(active_ids), "historical_orders": hist_orders},
-                "after": {"org_status": "dissolved", "batch_transferred_vehicles": len(transfer_map), "historical_orders_preserved": hist_orders},
+                "after": {
+                    "org_status": "dissolved",
+                    "batch_transferred_vehicles": len(transfer_map),
+                    "transfer_map": transfer_map,
+                    "target_orgs": target_orgs_list,
+                    "historical_orders_preserved": hist_orders,
+                },
                 "impact_summary": f"软解散「{src['project_name']}」（保留组织及 {hist_orders} 条历史维修账目），名下 {len(transfer_map)} 辆在用车辆批量调拨至新项目。",
             })
 
@@ -1148,8 +1176,19 @@ def preview_asset_or_rule_change(
                 "note": _clean(params.get("note")),
             }
             preview.update({
-                "before": {"vehicle_id": v["id"], "org_id": v["org_id"], "project_name": from_org["project_name"] if from_org else ""},
-                "after": {"vehicle_id": v["id"], "org_id": dst["id"], "project_name": dst["project_name"], "historical_orders_untouched": hist_orders},
+                "before": {
+                    "vehicle_id": v["id"],
+                    "org_id": v["org_id"],
+                    "dept": from_org["dept"] if from_org else "",
+                    "project_name": from_org["project_name"] if from_org else "",
+                },
+                "after": {
+                    "vehicle_id": v["id"],
+                    "org_id": dst["id"],
+                    "dept": dst["dept"],
+                    "project_name": dst["project_name"],
+                    "historical_orders_untouched": hist_orders,
+                },
                 "impact_summary": f"车辆 {v['id']}（{v['vehicle_type']}）从「{from_org['project_name'] if from_org else '未挂接'}」调拨至「{dst['project_name']}」，历史 {hist_orders} 条维修记录归属快照保持原项目不变。",
             })
 

@@ -20,7 +20,11 @@ from typing import Any
 
 from openpyxl import load_workbook
 
-from src.agents.car_repair.reconcile import parse_workbook_tables, reconcile_three_tables
+try:
+    from src.agents.car_repair.reconcile import parse_workbook_tables, reconcile_three_tables
+except ImportError:
+    parse_workbook_tables = None  # type: ignore[assignment]
+    reconcile_three_tables = None  # type: ignore[assignment]
 
 from . import DEFAULT_DB_PATH, ROOT
 from .db import DEFAULT_RULES, init_db, now_iso, rebuild_fts, upsert_rule
@@ -276,6 +280,8 @@ def _load_vehicles(
     unlinked_id: str,
     ts: str,
 ) -> dict[str, int]:
+    if reconcile_three_tables is None:
+        raise RuntimeError("ETL 需要 src.agents.car_repair.reconcile 模块，请从完整源码仓运行 etl_init。")
     res = reconcile_three_tables(MOTOR_WORKBOOK, FINANCE_WORKBOOK, NONMOTOR_WORKBOOK)
     ce = graph.get("contract_evidence", {})
     vehicle_routes = ce.get("vehicle_routes", {})
@@ -473,6 +479,8 @@ def _load_catalog_items(conn, graph: dict[str, Any], ts: str) -> dict[str, int]:
             )
 
     # 1. Motor tender catalog (real_vehicle_table_lite.xlsx sheet "合并")
+    if parse_workbook_tables is None:
+        raise RuntimeError("ETL 需要 src.agents.car_repair.reconcile 模块，请从完整源码仓运行 etl_init。")
     table = next(t for t in parse_workbook_tables(MOTOR_WORKBOOK) if t.raw_sheet_name == "合并")
     for row_no, values in table.rows:
         cat_raw, name_raw, spec_raw, unit_raw, price_raw = values[:5]
