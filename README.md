@@ -1,46 +1,105 @@
-# 车队维修与全生命周期智能管理平台 · Fleet V2
+<div align="center">
 
-> 面向制造/园企车队、集团车队的维修核价与资产全生命周期管理平台。
-> **AI 负责看懂自然语言和现场照片；确定性 Python 规则负责查合同、算钱、把关；业务人员随时可以手动兜底。**
+# 车队智能管理平台 · Fleet Intelligence V2
 
-本文档只描述仓库代码中**已实现**的功能。数据与系统的边界、尚未做的事项见文末「落地边界」。
+**面向集团化车队的「维修核价 + 资产全生命周期」一体化智能平台**
 
-## 目录
+*AI 只负责看懂自然语言与现场照片 · 确定性 Python 规则负责查合同、算钱、把关 · 业务人员随时在线改价补录兜底*
 
-1. [项目定位与痛点对照](#1-项目定位与痛点对照)
-2. [核心思路：AI 看懂，规则算钱](#2-核心思路ai-看懂规则算钱)
-3. [系统架构与核价闭环](#3-系统架构与核价闭环)
-4. [5 大模块真实功能一览](#4-5-大模块真实功能一览)
-5. [本地运行与环境变量](#5-本地运行与环境变量)
-6. [第三方开源组件与资源](#6-第三方开源组件与资源)
-7. [本次核心新增内容](#7-本次核心新增内容)
-8. [验证与评测方式](#8-验证与评测方式)
-9. [落地边界（坦诚说明）](#9-落地边界坦诚说明)
-10. [评分维度速查](#10-评分维度速查)
+![车辆](https://img.shields.io/badge/在管车辆-389_辆-38bdf8)
+![组织](https://img.shields.io/badge/组织节点-40_个-22d3ee)
+![价目](https://img.shields.io/badge/合同与招标价目-1%2C950_条-34d399)
+![规则](https://img.shields.io/badge/核价管控规则-10_项可热配-fbbf24)
+![接口](https://img.shields.io/badge/REST_接口-22_个-a78bfa)
+![单测](https://img.shields.io/badge/确定性单测-7_组-f472b6)
+![双库](https://img.shields.io/badge/正式库%2F演示沙盒-一键热切换-f87171)
+
+</div>
 
 ---
 
-## 1. 项目定位与痛点对照
+## 一屏速览
 
-车队的维修管理有一条很长的链：司机在群里报修 → 车管员对照合同核价 → 审批 → 记台账 → 年底对账。每一步都靠人，且信息散落在微信/飞书消息、纸质或 PDF 合同、多张 Excel 里。
+| 维度 | 已落地的真实能力 |
+| --- | --- |
+| **业务入口** | 飞书群文字 / 拍照报修 → 独立 Fleet V2 飞书长连接机器人 → 自动核价、卡片内审批、草稿确认落库 |
+| **5 大 Web 模块** | 经营统计总看板 · 智能核价留痕与审批 · 全车队组织全景图 · 单车 3D 全生命周期 · 零件与报价全景图 |
+| **数据规模** | 389 辆车（机动车 68 / 非机动车 321）、40 个组织节点、1,950 条合同与招标价目（机动车 912 + 非机动车 1,038） |
+| **核价把关** | 15 类预警码：超合同价、合同外配件、整单金额不符、60 天同部位复修、满折旧、折旧临期、维修费占原值黄/红线、报废车拦截、车辆未唯一锁定、项目不符等 |
+| **可追溯** | 每单 `agent_trace` 记录工具、参数、耗时、命中数；每行价目带供应商 / 合同号 / 页码出处；改价写 `catalog_audit_logs`，改规则写 `rule_audit_logs` |
+| **工程底座** | FastAPI + SQLite（FTS5 全文检索 + 3 个同步触发器）、金额全程整数分、历史工单归属快照、正式库 / 演示沙盒物理隔离 |
+| **验证** | `eval_benchmark --unit-only` 7 组确定性单测（临时库副本运行），另有 38 单真实报修回归脚本 |
 
-| # | 业务痛点 | 现状做法 | Fleet V2 的做法（均已实现） |
-| --- | --- | --- | --- |
-| 1 | **报价是否准确**：人工对照纸质/PDF 合同与招标价目，易错、易漏 | 翻合同逐项比对 | 将 1,950 条合同与招标价目（机动车 912 + 非机动车 1,038）结构化入库并建全文检索；核价由 Python 按合同价目逐行计算，每行记录价目出处（供应商、合同号、页码） |
-| 2 | **价格是否合理**：跨供应商价差、合同外市场价、异常价格难以实时核验 | 凭经验、事后发现 | 跨供应商比价；合同外市场比价缓存库；对识别异常价（`ocr_price_anomaly`）、缺单位（`unit_missing`）的价目打标并在核价时拦截或提示 |
-| 3 | **日常报修上报、核价、台账整理耗时重** | 群消息 → 手工录入 | 飞书群文字/拍照进件，自动核价留痕；绿灯小额免审，黄/红灯进入人工审批；台账可导出/回导标准 16 列 Excel |
-| 4 | **车辆分散在多表**：看不到全生命周期、重复维修异常、台账差异 | 多张表人工对照 | 全景图统一组织树与车辆；单车页汇总折旧、合规、调拨、维修时间轴；复修预警；台账差异核对（资产数量差异、仅在保险表/仅在财务表的机动车等） |
+---
 
-## 2. 核心思路：AI 看懂，规则算钱
+## 目录
 
-大模型擅长读懂「50 号八桶车雨刮臂断了，换一套」这类口语和照片文字，但**不适合直接决定价格**。本项目把二者隔离：
+1. [业务痛点与已落地解法](#1-业务痛点与已落地解法)
+2. [核心设计哲学：防幻觉三层架构](#2-核心设计哲学防幻觉三层架构)
+3. [系统架构与核价闭环](#3-系统架构与核价闭环)
+4. [6 大真实运行界面图文详解](#4-6-大真实运行界面图文详解)
+5. [独立飞书 V2 机器人](#5-独立飞书-v2-机器人)
+6. [双库热切换与演示沙盒](#6-双库热切换与演示沙盒)
+7. [项目目录与技术栈](#7-项目目录与技术栈)
+8. [接口清单](#8-接口清单)
+9. [本地启动与演示指南](#9-本地启动与演示指南)
+10. [自动化评测验证](#10-自动化评测验证)
+11. [第三方开源依赖](#11-第三方开源依赖)
 
-- **AI 负责的**：理解报修原文（含截图转写）、定位车辆、拆出零件与数量、把自然语言变更意图转成结构化草稿。
-- **规则负责的**（`src/fleet_v2/tools.py`，纯 Python 确定性逻辑）：按车型取合同价目、逐行计算金额、判定绿/黄/红灯、复修与折旧/维修占比预警、写库。大模型没有「报价」的出口。
-- **人工随时兜底**：核价结果可在 `/trace` 就地审批/驳回；价目可在 `/catalog` 手动新增、修改；10 项规则阈值可在线调整并留审计日志；变更类操作一律「先预览草稿、再确认落库」。
-- **全链路可回溯**：每次分析保存 `agent_trace`（每一步调用的工具、参数、耗时、结果数），每个价目行保存出处，每次规则/价目修改保存审计记录。
+---
 
-核价红绿灯由规则决定（见 `tools.py`）：存在红色预警（如车辆未能唯一锁定、车辆已报废、近 12 个月维修费占原值超红线）则为红灯；存在黄色预警则为黄灯；否则为绿灯。绿灯且整单不超过阈值（默认 200 元，可配置）才自动通过，其余进入待审批。
+## 1. 业务痛点与已落地解法
+
+车队维修是一条高频、长链、强依赖人工的流程：司机群里报修 → 车管员翻合同找价 → 逐级审批 → 登记台账 → 期末对账。平台围绕一线最真实的 4 个难题逐一给出闭环：
+
+| # | 业务难题 | 一线过去怎么做 | 平台的闭环做法 | 落点代码 |
+| --- | --- | --- | --- | --- |
+| 1 | **维修报价准不准** | 对照纸质 / PDF 合同逐项翻找 | 1,950 条合同与招标价目结构化入库并建 FTS5 全文索引；按车辆所属车型大类取合同价目，Python 逐行匹配、逐行计价，每行保存「供应商 · 合同号 · 页码」出处 | `tools.py::get_vehicle_catalog` / `verify_and_persist_repair_order` |
+| 2 | **价格合不合适** | 凭经验，事后发现 | 超合同价（`OVERPRICE`）、合同外配件（`NON_CONTRACT_LINE`）、整单金额对不上（`TOTAL_MISMATCH`）、规格不符逐项打标；同一零件跨供应商比价，直接显示「本条低 40%」；合同外市场比价库补充参考 | `tools.py::search_other_suppliers`、`/catalog` |
+| 3 | **上报与台账整理耗时长** | 群消息 → 手工录入 → 手工汇总 | 飞书一句话 / 一张照片即进件；绿灯且 ≤ 200 元自动通过，黄 / 红灯就地审批；标准 16 列台账与全量 6-Sheet Excel 一键导出（含原生公式），修改后回导先 `dry_run` 预览差异再事务入库 | `feishu_bot.py`、`excel_io.py` |
+| 4 | **全生命周期与异常维修看不清** | 多张表来回比对 | 组织全景图统一 40 个组织节点与 389 辆车；单车页汇总折旧进度、年检 / 保险 / 计划报废倒计时、调拨与维修时间轴、高频维修部位 3D 高亮；60 天同部位复修、维修费占原值超线自动预警；三表对账自动暴露差异 | `/panorama`、`/vehicle`、`api.py::panorama` |
+
+**为什么一线人员真愿意用**：报修人不用改习惯，照旧在飞书群里发一句话；车管员打开 `/trace` 看到的是「对照合同价 → 1/2 项有合同价 → 超合同价 ¥45.00 → 建议拦截」这样的大白话结论，点一下就能放行或驳回；发现合同缺单位，在同一屏里补上即可，下一单立刻按新价核对。
+
+---
+
+## 2. 核心设计哲学：防幻觉三层架构
+
+大模型擅长读懂「50 号八桶车雨刮臂断了，换一套」这样的口语和现场照片，但**不该决定价格**。平台把「理解」「计算」「兜底」严格分层，大模型在结构上没有报价出口：
+
+```mermaid
+flowchart TB
+    subgraph L1["第 1 层 · AI 理解层（agent.py）"]
+        A1[报修原文 / 照片转写] --> A2[锁定车辆 find_vehicle]
+        A2 --> A3[拆出零件 · 规格 · 数量]
+        A3 --> A4["只回填原文明确写出的数字<br/>declared_unit / declared_total"]
+    end
+    subgraph L2["第 2 层 · 确定性规则层（tools.py）"]
+        B1[按车型大类取合同价目] --> B2[逐行匹配 + 规格校验]
+        B2 --> B3["整数分计价<br/>catalog_subtotal_fen / overprice_fen"]
+        B3 --> B4["10 项可热配规则判灯<br/>绿 / 黄 / 红"]
+    end
+    subgraph L3["第 3 层 · 人工兜底层（Web + 飞书）"]
+        C1[就地审批 放行 / 驳回]
+        C2[在线新增 / 改价 / 补单位]
+        C3[规则阈值在线调整]
+        C4[变更先预览草稿 再确认落库]
+    end
+    A4 --> B1
+    B4 --> C1
+    C2 -. FTS5 触发器同步 + catalog_audit_logs .-> B1
+    C3 -. rule_audit_logs .-> B4
+```
+
+| 层 | 负责什么 | 关键机制 |
+| --- | --- | --- |
+| **AI 理解层** | 看懂口语与照片、定位车辆、拆分零件与数量；自然语言变更意图转结构化草稿 | 工具调用式智能体，可用工具 6 个：`find_vehicle`、`get_vehicle_catalog`、`search_other_suppliers`、`web_price_search`、`preview_asset_or_rule_change`、`commit_change`；输出 JSON 只允许回填原文明确出现的金额 |
+| **确定性规则层** | 查合同、算钱、判灯、写库 | `verify_and_persist_repair_order` 统一入口；金额全程整数分；车辆无法唯一锁定时宁可红灯也不乱锁；报废车直接红灯拦截 |
+| **人工兜底层** | 审批、改价、改规则、变更确认 | 写操作一律「预览 → 确认」两段式；改价后新单按新价，已完成工单保留当时价格快照 |
+
+**全链路可解释、可审计**：一张工单可以回答「用了哪个工具、查到几条价目、命中哪份合同第几页、为什么亮红灯、谁在什么时候放行」。
+
+---
 
 ## 3. 系统架构与核价闭环
 
@@ -49,30 +108,31 @@
 ```mermaid
 flowchart LR
     subgraph 入口
-        FS[飞书群 / 机器人<br/>文字·拍照]
-        WEB[Web 大屏 React 19<br/>/trace /panorama /vehicle /dashboard /catalog]
+        FS["飞书群 / V2 机器人<br/>文字 · 拍照 · 卡片审批"]
+        WEB["Web 大屏 React 19<br/>/dashboard /trace /panorama /vehicle /catalog"]
     end
-    subgraph 后端["后端 FastAPI（src/fleet_v2）"]
-        API[api.py<br/>/api/v2/*]
-        AG[agent.py<br/>大模型：理解与拆解]
-        TL[tools.py<br/>确定性规则：查价·算钱·判灯]
-        XL[excel_io.py<br/>16 列台账导出/回导]
-        MODE[db_mode.py<br/>正式库 / 演示库热切换]
+    subgraph 后端["FastAPI 服务 · src/fleet_v2"]
+        API["api.py · 22 个 /api/v2 接口"]
+        AG["agent.py · 工具调用智能体"]
+        TL["tools.py · 确定性核价与变更引擎"]
+        XL["excel_io.py · 16 列 / 6-Sheet 导入导出"]
+        MODE["db_mode.py · 双库热切换"]
+        SEED["demo_seed.py · 演示沙盒克隆与剧情注入"]
     end
-    DB[(SQLite + FTS5<br/>fleet.db 正式库<br/>fleet_demo.db 演示库)]
-    LLM[(OpenAI 兼容大模型接口<br/>文本 / 可选视觉)]
-
+    DB[("SQLite + FTS5<br/>fleet.db 正式库<br/>fleet_demo.db 演示沙盒")]
+    LLM[("OpenAI 兼容大模型<br/>文本 / 视觉")]
     FS --> API
     WEB --> API
     API --> AG
-    AG -- 工具调用 --> TL
     AG <--> LLM
+    AG -- 工具调用 --> TL
     API --> TL
     API --> XL
     TL --> DB
     XL --> DB
     MODE --> DB
-    FS -. 与 Web 共用同一活动库 .-> MODE
+    SEED --> DB
+    FS -. 与 Web 同步跟随活动库 .-> MODE
 ```
 
 ### 3.2 智能核价闭环
@@ -80,174 +140,312 @@ flowchart LR
 ```mermaid
 flowchart TD
     A[飞书群文字 / 拍照报修] --> B{含图片?}
-    B -- 是 --> C[视觉模型转写为文字<br/>（需配置视觉模型）]
+    B -- 是 --> C[视觉模型转写为文字]
     B -- 否 --> D
-    C --> D[大模型理解原文<br/>find_vehicle 锁定车辆]
-    D --> E[get_vehicle_catalog<br/>取该车型合同价目]
-    E --> F[Python 逐行匹配价目并计算<br/>合同价 / 跨供应商 / 价目质量标记]
-    F --> G[规则判灯：折旧·复修·维修占比·车辆状态]
-    G --> H{绿灯且 ≤ 阈值?}
-    H -- 是 --> I[自动通过·留痕]
-    H -- 否 --> J[待审批：黄/红灯 + 预警原因]
-    J --> K[/trace 或飞书卡片 审批放行/驳回/]
-    K --> L[(落库 + agent_trace + 审批记录)]
-    I --> L
-    L --> M[一键跳转 /catalog 核对对应合同零件]
+    C --> D[大模型理解原文 · find_vehicle 锁定车辆]
+    D --> E[get_vehicle_catalog 取该车型合同价目]
+    E --> F[Python 逐行匹配合同价 · 规格校验 · 整数分计价]
+    F --> G[跨供应商比价 / 市场行情比价]
+    G --> H["规则判灯：超合同价 · 合同外配件 · 60 天复修<br/>满折旧 · 维修占原值 · 报废车 · 车辆未锁定"]
+    H --> I{绿灯且 ≤ 200 元?}
+    I -- 是 --> J[自动通过 · 留痕]
+    I -- 否 --> K[待审批 · 列出全部预警原因]
+    K --> L[/trace 或飞书卡片 就地放行 / 驳回/]
+    J --> M[(工单 + 明细行 + agent_trace + 审批轨迹)]
+    L --> M
+    M --> N[一键直达 /catalog 对应合同零件 · 在线改价补录]
+    N -. 下一单按新价核对 .-> F
 ```
 
-## 4. 5 大模块真实功能一览
+### 3.3 数据模型（`src/fleet_v2/db.py`）
 
-前端路由定义见 `frontend_v2/src/App.tsx`，默认首页为 `/trace`（旧路径 `/pricing` 自动重定向）。
+13 张业务表 + 1 张 FTS5 虚拟表 + 3 个同步触发器：
 
-### 4.1 `/trace` 智能核价留痕与审批
+| 领域 | 表 |
+| --- | --- |
+| 组织与资产 | `orgs`（含别名、合并去向）、`vehicles`（折旧、合规日期、3D 模型键）、`asset_events`（调拨 / 新购 / 报废 / 改名 / 合并事件） |
+| 价目 | `catalog_items`（来源、合同号、页码、OCR 置信度、`quality_flag`）、`catalog_items_fts` + `catalog_items_ai/ad/au` 触发器、`external_suppliers`（合同外比价） |
+| 工单 | `repair_orders`（`org_id_snapshot` 归属快照、红绿灯、审批状态、`agent_trace`）、`repair_order_lines`（申报价 vs 合同价、超价额、价目快照） |
+| 治理 | `app_rules`（10 项规则）、`rule_audit_logs`、`catalog_audit_logs`（before / after 快照）、`change_drafts`（预览草稿） |
 
-- 飞书进件与页面进件两种方式提交报修原文（`POST /api/v2/orders/intake`），可选择不保存仅试算。
-- 多步分析以节点画布呈现，默认显示完整结果与业务大白话；可切换「技术详情」查看工具、参数、耗时；可勾选「自动回放」逐步重播（默认关闭）。
-- 工单列表 8 秒轮询刷新新进工单。
-- 绿/黄/红灯分流；复修预警（同车同部件在 N 天内重复报修，默认 60 天）、价格存疑、满折旧、维修占比等预警给出具体原因。
-- 就地审批放行/驳回并写入审批轨迹；可一键跳转到 `/catalog` 核对该工单引用的合同零件。
+---
 
-### 4.2 `/panorama` 全车队组织全景
+## 4. 6 大真实运行界面图文详解
 
-- 集团 → 事业部 → 板块 → 项目部 → 车辆的层级节点图，车辆带红黄绿健康点与原因；支持筛选与详情抽屉。
-- 历史报修保存「报修当下的归属快照」，调拨/改名/合并后历史账目不串账，可与当前归属对照。
-- 变更工作台：支持新增/改名/合并/解散项目，调拨、新购、报废、编辑车辆档案等 7 类变更；可用自然语言（`/api/v2/agent/chat`）或在图上操作（`/api/v2/changes/preview`）先生成预演草稿，确认后落库并写事件记录。
-- 对账摘要：机动车/非机动车合计、资产数量差异、编号冲突、仅出现在单一来源表的机动车等。
+> 以下截图均为演示沙盒中的真实运行画面。顶部黄色横幅「演示沙盒模式：当前数据来自独立演示库（12 条报修 / 22 条调拨变更）」与右上角「正式库 / 演示库」切换器在每个页面常驻。
 
-### 4.3 `/vehicle` 单车 3D 全生命周期
+### 4.1 经营统计总看板 `/dashboard`
 
-- Three.js 3D 车辆，支持拆解滑块、透视拆解、复位；按维修记录高亮高频维修部位。
-- 折旧进度（原值、残值、已折旧/剩余月数）、年检/保险/计划报废倒计时、调拨与维修时间轴、分区磨损统计、保养与换车评估建议。
-- 3D 模型按车型映射（`model_3d_key`），无专用模型时使用通用车型。
+![经营统计总看板](docs/assets/01_dashboard.png)
 
-### 4.4 `/dashboard` 经营统计总看板
+- **全局资产一屏看清**：389 辆车（在用 379 / 已报废 10），机动车 68 / 非机动车 321；资产原值 1,483.56 万元、账面残值 84.50 万元、残值率 5.7%。
+- **维修经营指标**：累计维修、区间维修、月均维修、单次最高金额与待审批数实时汇总；月度维修趋势同时画出「维修金额」与「合同价合计」两条线，直观看出核减空间。
+- **折旧生命周期分布**：折旧中 / 账外无折旧 / 折旧临期 / 已满折旧 / 未知五态环图，已满折旧 234 辆占 60.2%，直接指向换车评估。
+- **到期提醒 194 条**：年检、保险、计划报废三类合计，阈值来自可热配规则。
+- **台账闭环**：部门 / 项目 / 时间 / 关键词筛选；标准 16 列明细台账；导出 Excel（16 列或全量 6-Sheet，含原生公式），导入先预览差异、确认后事务入库。
 
-- KPI、事业部/项目资产分布、折旧状态与生命周期分布、月度趋势、年检/保险/计划报废三类到期预警。
-- 客户标准 16 列明细台账；Excel 导出（16 列标准格式或全量 6-Sheet，含原生公式）与回导：先 `dry_run` 预览差异，确认后事务入库。
+源码：`frontend_v2/src/pages/dashboard/`（`DashboardPage.tsx`、`KpiGrid.tsx`、`Charts.tsx`、`ReminderBoard.tsx`、`DetailTable.tsx`、`ImportDialog.tsx`）· 后端 `api.py::GET /api/v2/dashboard`、`excel_io.py`
 
-### 4.5 `/catalog` 零件与报价全景图
+### 4.2 智能核价留痕与审批 `/trace`
 
-- 1,950 条合同与招标价目：「全景图 / 列表」双视图；全文检索（FTS5）与供应商、车型大类、质量标记过滤。
-- 跨供应商比价；缺单位、价格存疑标注；每条价目可追溯被哪些核价单引用及人工修改记录。
-- 在线新增/编辑零件：同步更新全文索引与质量标记，写入修改审计；已完成的核价单保留当时的价格快照，不受后续修改影响。
-- 「合同外市场比价」标签页（读取缓存库）与「管控规则与分工」标签页（10 项核价规则实时配置 + 变更审计日志）。
+![智能核价留痕与审批](docs/assets/02_trace.png)
 
-### 4.6 双库热切换与演示沙盒（贯穿全站）
+- **飞书进件实时汇入**：左上「飞书群静默监听 · 8s」轮询，工单流共 12 单，按红 / 黄 / 绿 / 待审筛选；顶部 HUD 显示今日处理、待审 5 单、红黄绿 6 · 3 · 3、**累计核减 ¥522.00**。
+- **多步分析链画布**：收到报修 → 确认车辆 → 对照合同价 → 其他供应商比价 / 市场行情比价 → 整理核价单 → 价格合规检查 / 车况与费用检查 → 综合判定 → 审批结果。每个节点默认用业务大白话写结论（如「1/2 项有合同价」「未找到更优参考」），打开「显示技术详情」可切换为工具名、参数、耗时。
+- **预警原因写到具体**：截图中这一单报价 ¥225.00、合同价 ¥95.00、**核减 ¥45.00**，触发「超合同价」「已满折旧仍报修（48/48 个月）」「60 天内同部位复修（附上次单号）」等 4 项预警，综合判定为「建议拦截」。
+- **就地审批**：底部填审批人与意见，一键「放行 / 驳回」，写入 `__human_approval__` 轨迹；「组织节点图」「单车生命周期」跳转按钮直达关联页面。
+- 支持页面内「发起核价」试算，以及「自动回放」逐步重播分析过程。
 
-- 顶栏一键切换「正式库」与「演示库」，API 与飞书机器人同步跟随，无需重启。
-- 演示库由 `demo_seed.py` 从正式库底表克隆并注入多月红黄绿工单、调拨/改名/合并/新购/报废事件、到期提醒等，可一键重置；重置接口硬编码只操作演示库。
+源码：`frontend_v2/src/pages/trace/`（`TracePage.tsx`、`FlowCanvas.tsx`、`model.ts`、`Alerts.tsx`、`ApprovePanel.tsx`、`useOrdersFeed.ts`、`techMode.tsx`、`JumpLinks.tsx`）· 后端 `api.py::/api/v2/orders*`、`agent.py`、`tools.py::verify_and_persist_repair_order`
 
-## 5. 本地运行与环境变量
+### 4.3 零件与报价全景图 `/catalog`
 
-> 仓库**不包含**数据库、密钥与真实业务数据（`.gitignore` 已排除 `*.db`、`.env`）。
+![零件与报价全景图](docs/assets/03_catalog_overview.png)
 
-**准备**
+- **1,950 条合同与招标价目全量可视**：中心节点汇总，左翼为机动车招标目录（912 条）按车型大类展开，右翼为非机动车合同目录（1,038 条）按车型大类与主责供应商展开，点击逐级下钻到单个零件。
+- **价目质量一眼可见**：缺单位 850、价格存疑 6、待补录 856 直接显示在顶栏与每个车型节点上，核价时按标记提示或拦截。
+- **三个标签页**：合同与招标价目（1950）、合同外市场比价（4）、管控规则与分工（10 项规则在线配置 + 变更审计）。
+- **全景图 / 列表双视图**：列表支持 FTS5 全文检索（如「300-12」「48V」）与供应商、车型大类、质量标记过滤。
 
-1. Python 3 与 Node.js（仓库未锁定版本，以能运行 Vite 8 为准）。
-2. 后端依赖：`fastapi`、`uvicorn`、`pydantic`、`openai`、`python-dotenv`、`openpyxl`、`pandas`、`python-multipart`、`lark-oapi>=1.3.0`。仓库未提供 `requirements.txt`，请按此清单自行安装。
-3. 数据库：将已初始化好的 `data/fleet.db` 放入仓库根目录 `data/`；若有原始合同/台账数据，可执行 `python -m src.fleet_v2.etl_init` 建库（依赖原始数据文件，评委环境通常不具备）。
-4. 在仓库根目录新建 `.env`（见下表）。
+源码：`frontend_v2/src/pages/catalog/`（`CatalogPage.tsx`、`graph/CatalogGraph.tsx`、`graph/layout.ts`、`CatalogTablePanel.tsx`、`ExternalPricePanel.tsx`、`RulesPanel.tsx`）· 后端 `api.py::GET /api/v2/catalog`、`/catalog/graph`
 
-**启动**
+### 4.4 单价追溯与在线维护 `/catalog` 详情抽屉
+
+![单价追溯与在线维护](docs/assets/04_catalog_edit.png)
+
+- **从核价工单直达合同零件**：示例为非机动车合同目录 · 三轮车下的「真空胎（前）300-10 · ¥60.00」，节点上同时标注「缺单位 · 待补录」与「跨供应商 ¥100.00 · 低 40%」。
+- **右侧在线维护**：单价、单位（个 / 条 / 只 / 套 / 副 … 快捷选择）、名称、规格、品牌、车型大类、签约供应商均可修改，修改说明写入审计。
+- **口径一致**：保存后由与 ETL 相同的口径重新判定 `quality_flag`，FTS5 由 `catalog_items_au` 触发器同步；后续核价按新单价比对，**已完成核价单保留当时的价格快照**。
+- **完整追溯**：详情返回最近引用该价目的核价明细（申报价 vs 合同价 vs 超价额）与 `catalog_audit_logs` 的 before / after 快照；同零件跨供应商报价列表直接给出价差百分比。
+
+源码：`frontend_v2/src/pages/catalog/ItemDrawer.tsx` · 后端 `api.py::GET/PUT /api/v2/catalog/{item_id}`、`POST /api/v2/catalog`
+
+### 4.5 全车队组织全景图 `/panorama`
+
+![全车队组织全景图](docs/assets/05_panorama.png)
+
+- **40 个组织节点 / 389 辆车层级归属**：集团 → 事业部 → 业务板块 → 项目部 → 车辆，每层节点带车辆数与红黄绿健康条；全队健康分布 14 · 227 · 148，三表对账差异直接给出「项可核对」入口。
+- **操作工具条**：总览、展开板块、展开全部项目、只看异常，以及左侧筛选与搜索。
+- **报修历史快照对照**：工单保存报修当时的 `org_id_snapshot`，车辆调拨、项目改名合并后历史账目不串账，可与当前归属并排对照。
+- **调拨预演落库**：「组织与车辆调整」工作台支持新增 / 改名 / 合并 / 解散项目、调拨 / 新购 / 报废 / 编辑档案 7 类变更；既可一句自然语言（`/agent/chat`），也可在图上直接操作（`/changes/preview`），先生成含影响说明的预演草稿，确认后写库并记 `asset_events`。
+
+源码：`frontend_v2/src/pages/panorama/`（`PanoramaPage.tsx`、`PanoramaCanvas.tsx`、`PanoramaNodes.tsx`、`layout.ts`、`ChangeStudio.tsx`、`InspectorDrawer.tsx`）· 后端 `api.py::GET /api/v2/panorama`、`/changes/*`、`tools.py::preview_asset_or_rule_change` / `commit_change`
+
+### 4.6 单车 3D 全生命周期检视 `/vehicle`
+
+![单车 3D 全生命周期检视](docs/assets/06_vehicle_3d.png)
+
+- **Three.js 程序化 3D 车模**：拆解滑块、爆炸拆解、实体外观 / 透视拆解切换、视角复位；左键旋转、滚轮缩放、点击总成高亮并查看维修记录。车型按 `model_3d_key` 映射到 30+ 种车型原型（三轮保洁车、八桶清运车、巡逻车、扫路车、洒水车、压缩式垃圾车、装载机等），由 7 类程序化建模器生成。
+- **报修高频部位标注**：底部按车身外壳、动力与油液三滤、四轮与轮胎、离合 / 传动底盘、灯具与雨刮、电气 / 作业总成分区计数，与 3D 高亮联动。
+- **单车档案与当前归属**：贴码、车型、合同大类、定点维修方、资产性质、财务资产码，点击归属直达全景图。
+- **合规与到期倒计时**：年检、保险、计划报废三卡片（示例「计划报废已逾期 78 天」），缺失日期可就地补录。
+- **折旧进度与寿命预警**：单车原值、当前残值、近 12 个月维修、维修占原值；已折旧 48 / 48 个月进度条与「满折旧 · 大额总成维修前对比残值与换新成本」建议。
+- **全生命周期维修时间轴**：按时间倒序列出真实维修单与审批状态，点击维修单在 3D 模型上高亮对应部位；顶部可在 389 辆车间搜索切换、上一辆 / 下一辆。
+
+源码：`frontend_v2/src/pages/vehicle/`（`VehiclePage.tsx`、`VehicleStage3D.tsx`、`LifecycleCards.tsx`、`HistoryPanels.tsx`、`three/modelRegistry.ts`、`three/models.ts`、`three/kit.ts`）· 后端 `api.py::GET /api/v2/vehicles/{id}/lifecycle`
+
+---
+
+## 5. 独立飞书 V2 机器人
+
+`src/fleet_v2/feishu_bot.py` + `feishu_cards.py`，基于 `lark-oapi` 长连接，与 Web 共用同一核价引擎与活动库：
+
+- **报修进件**：群内文字或图文消息（富文本中的图片经视觉模型转写）→ 自动核价 → 回复「核价审计卡片」，并实时出现在 `/trace` 工单流。
+- **管家指令**：自然语言资产 / 规则管理（如「把某车调拨到某项目，先预览」），回复预演草稿卡片。
+- **卡片交互**：`approve_order`（放行 / 驳回）、`commit_draft`（确认落库）、`cancel_draft`（取消预演）三类回调；可配置 `FLEET_V2_APPROVERS` 审批人白名单。
+- **帮助卡片**：发送「帮助 / 菜单 / 使用说明」返回功能指引与大屏入口；卡片标注当前是正式库还是演示库。
+- **本地干跑**：`--demo --demo-text "帮助"` 不连飞书即可验证卡片渲染。
+
+---
+
+## 6. 双库热切换与演示沙盒
+
+- **一键切换**：顶栏「正式库 / 演示库」切换器调用 `POST /api/v2/env/switch`，Web 与飞书机器人无需重启即同步跟随（`db_mode.py`）。
+- **沙盒即开即用**：首次切到演示库自动由 `demo_seed.py` 从正式库底表克隆，并注入多月红黄绿工单、全车型维修记录、年检 / 保险 / 报废到期提醒、调拨 / 改名 / 合并 / 新建 / 新购 / 报废事件、市场比价样本与规则审计留痕。
+- **防误操作**：`POST /api/v2/env/demo/reset` 硬编码只作用于 `data/fleet_demo.db`；演示时审批、调拨、改价、改规则与飞书进件均不触碰正式台账。
+- **随时复原**：横幅上「重置演示库」一键恢复完整剧情，「切回正式库」一键返回。
+
+---
+
+## 7. 项目目录与技术栈
+
+```text
+.
+├── src/fleet_v2/                 # 后端（FastAPI）
+│   ├── api.py                    # 22 个 /api/v2 接口：看板 · 工单 · 全景 · 单车 · 价目 · 规则 · Excel · 双库
+│   ├── agent.py                  # 工具调用智能体：报修理解 / 自然语言资产管理
+│   ├── tools.py                  # 确定性引擎：锁车 · 取价 · 比价 · 计价判灯 · 变更预览与提交
+│   ├── db.py                     # 13 张表 + FTS5 + 触发器 + 10 项默认规则
+│   ├── db_mode.py                # 正式库 / 演示库热切换
+│   ├── demo_seed.py              # 演示沙盒克隆与剧情注入
+│   ├── etl_init.py               # 合同价目 / 台账幂等建库
+│   ├── excel_io.py               # 16 列 / 全量 6-Sheet 导出与回导
+│   ├── feishu_bot.py             # 独立 V2 飞书长连接机器人
+│   ├── feishu_cards.py           # 核价审计 / 草稿 / 帮助 / 错误卡片
+│   ├── eval_benchmark.py         # 7 组单测 + 38 单真实报修回归
+│   └── API_SPEC.md               # 接口规范与真实返回样例
+├── frontend_v2/                  # 前端（React 19 + Vite 8 + TypeScript）
+│   └── src/
+│       ├── pages/dashboard/      # 经营统计总看板
+│       ├── pages/trace/          # 智能核价留痕与审批
+│       ├── pages/panorama/       # 全车队组织全景图
+│       ├── pages/vehicle/        # 单车 3D 全生命周期（three/ 程序化车模）
+│       ├── pages/catalog/        # 零件与报价全景图（graph/ 双翼布局）
+│       ├── context/              # 双库环境状态
+│       └── components/           # 顶栏导航、玻璃卡片、图表封装等
+├── vehicle_3d_demo/              # Three.js 车模独立演示工程
+└── docs/
+    ├── PROJECT_INTRO.md          # 作品说明
+    └── assets/                   # 6 张真实运行截图
+```
+
+后端 Python 与前端页面组件合计约 1.9 万行代码。
+
+| 层 | 技术 |
+| --- | --- |
+| 后端 | Python 3 · FastAPI · Uvicorn · Pydantic · SQLite（FTS5）· openpyxl · pandas |
+| 智能 | OpenAI 兼容接口（默认智谱 GLM，可替换）· 工具调用 · 可选视觉模型 |
+| 前端 | React 19 · React Router 7 · TypeScript · Vite 8 · Tailwind CSS v4 · ECharts 6 · @xyflow/react · Three.js · Framer Motion |
+| 协同 | 飞书开放平台 `lark-oapi` 长连接 + 交互卡片 |
+
+---
+
+## 8. 接口清单
+
+完整请求 / 返回样例见 [`src/fleet_v2/API_SPEC.md`](src/fleet_v2/API_SPEC.md)。
+
+| 模块 | 方法与路径 |
+| --- | --- |
+| 看板 | `GET /api/v2/dashboard` |
+| 核价工单 | `GET /api/v2/orders` · `POST /api/v2/orders/intake` · `POST /api/v2/orders/{id}/approve` |
+| 组织全景 | `GET /api/v2/panorama` |
+| 单车生命周期 | `GET /api/v2/vehicles/{id}/lifecycle` |
+| 变更管理 | `POST /api/v2/agent/chat` · `POST /api/v2/changes/preview` · `POST /api/v2/changes/{draft_id}/commit` |
+| 价目 | `GET /api/v2/catalog` · `GET /api/v2/catalog/graph` · `GET /api/v2/catalog/{id}` · `POST /api/v2/catalog` · `PUT /api/v2/catalog/{id}` |
+| 比价与规则 | `GET /api/v2/suppliers/external` · `GET /api/v2/rules` · `PUT /api/v2/rules` |
+| Excel | `GET /api/v2/excel/export` · `POST /api/v2/excel/import` |
+| 双库 | `GET /api/v2/env` · `POST /api/v2/env/switch` · `POST /api/v2/env/demo/reset` |
+
+**10 项可热配核价管控规则**（`db.py::DEFAULT_RULES`，`PUT /api/v2/rules` 修改即生效并写审计）：
+
+| 规则键 | 默认值 | 含义 |
+| --- | --- | --- |
+| `depreciation_warn_ratio` | 0.85 | 折旧临期黄灯 |
+| `depreciation_retire_ratio` | 1.0 | 满折旧 / 换车评估 |
+| `repair_to_value_warn_ratio` | 0.15 | 近 12 月维修费占原值黄线 |
+| `repair_to_value_red_ratio` | 0.30 | 近 12 月维修费占原值红线 |
+| `repeat_part_days` | 60 | 同车同部件复修预警天数 |
+| `green_auto_approve_max_fen` | 20000 | 绿灯免审上限（200 元） |
+| `inspection_remind_days` | 60 | 年检提前提醒 |
+| `insurance_remind_days` | 60 | 保险提前提醒 |
+| `scrap_remind_days` | 90 | 计划报废提前提醒 |
+| `supplier_routing` | 映射表 | 非机动车车型大类 → 主责供应商 |
+
+---
+
+## 9. 本地启动与演示指南
+
+**1）安装依赖**
 
 ```bash
-# 1. 后端 API（仓库根目录，端口 8010）
-python -m uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
-
-# 2. 前端（另开窗口）
-cd frontend_v2
-npm install
-npm run dev          # http://localhost:5173 ，/api/v2 自动代理到 8010
-
-# 3. 飞书长连接机器人（可选）
-python -m src.fleet_v2.feishu_bot
-python -m src.fleet_v2.feishu_bot --demo --demo-text "帮助"   # 本地干跑，不连飞书
-
-# 4. 演示库（也可在页面顶栏切换，首次切换会自动生成）
-python -m src.fleet_v2.demo_seed
+pip install fastapi uvicorn pydantic openai python-dotenv openpyxl pandas python-multipart "lark-oapi>=1.3.0"
+cd frontend_v2 && npm install
 ```
 
-**环境变量**（均为可选或按功能需要；不配置大模型密钥时，依赖大模型的进件/对话不可用，其余页面浏览与人工操作不受影响）
+**2）准备数据库**：将初始化好的 `fleet.db` 放入 `data/`；或基于原始合同 / 台账数据执行 `python -m src.fleet_v2.etl_init` 幂等建库。
+
+**3）配置 `.env`**（仓库根目录）
 
 | 变量 | 用途 |
 | --- | --- |
-| `GLM_INTAKE_API_KEY` / `CHAT_API_KEY` | 大模型密钥（核价进件、自然语言对话） |
-| `GLM_INTAKE_MODEL` / `CHAT_MODEL` | 模型名（代码默认 `glm-5.3-flash`） |
-| `GLM_INTAKE_API_BASE` / `CHAT_BASE_URL` | OpenAI 兼容接口地址（默认智谱开放平台地址） |
-| `VISION_API_KEY`、`VISION_MODEL`、`VISION_API_BASE` | 可选：飞书图片转写所用视觉模型；未配置则图片不转写 |
-| `FEISHU_V2_APP_ID` / `FEISHU_V2_APP_SECRET` | 飞书机器人凭证（也兼容 `FEISHU_APP_ID` / `FEISHU_APP_SECRET`） |
-| `FLEET_V2_WEB_URL` | 机器人卡片中跳转的大屏地址（默认 `http://localhost:5173`） |
-| `FLEET_V2_APPROVERS` | 可选：允许在飞书卡片审批/落库的用户 ID 白名单，逗号分隔 |
-| `FLEET_V2_ALLOW_WEB_SEARCH` | 可选：机器人是否允许联网比价，默认 `false` |
-| `FLEET_V2_DB` | 可选：强制指定数据库路径（优先于热切换，供测试使用） |
+| `GLM_INTAKE_API_KEY` / `CHAT_API_KEY` | 大模型密钥（报修进件、自然语言管理） |
+| `GLM_INTAKE_MODEL` / `CHAT_MODEL` | 模型名 |
+| `GLM_INTAKE_API_BASE` / `CHAT_BASE_URL` | OpenAI 兼容接口地址 |
+| `VISION_API_KEY` / `VISION_MODEL` / `VISION_API_BASE` | 飞书图片转写所用视觉模型 |
+| `FEISHU_V2_APP_ID` / `FEISHU_V2_APP_SECRET` | 飞书机器人凭证 |
+| `FLEET_V2_WEB_URL` | 卡片跳转的大屏地址（默认 `http://localhost:5173`） |
+| `FLEET_V2_APPROVERS` | 飞书卡片审批人白名单（逗号分隔） |
+| `FLEET_V2_ALLOW_WEB_SEARCH` | 机器人是否联网比价（默认 `false`） |
+| `FLEET_V2_DB` | 强制指定数据库路径（测试用） |
 
-接口详情见 [`src/fleet_v2/API_SPEC.md`](src/fleet_v2/API_SPEC.md)；作品说明见 [`docs/PROJECT_INTRO.md`](docs/PROJECT_INTRO.md)。
+**4）启动**
 
-## 6. 第三方开源组件与资源
+```bash
+# 后端 API（端口 8010）
+python -m uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
+
+# 前端大屏（/api/v2 自动代理到 8010）
+cd frontend_v2 && npm run dev        # http://localhost:5173
+
+# 飞书 V2 机器人
+python -m src.fleet_v2.feishu_bot
+python -m src.fleet_v2.feishu_bot --demo --demo-text "帮助"   # 本地干跑
+
+# 预生成 / 重置演示沙盒（也可在页面顶栏完成）
+python -m src.fleet_v2.demo_seed
+```
+
+**5）3 分钟演示路线**
+
+1. 顶栏切到「演示库」→ 黄色沙盒横幅出现。
+2. `/dashboard` 看 389 车资产、折旧分布与月度维修趋势。
+3. `/trace` 点开一张红灯单，看分析链与「超合同价 / 满折旧 / 60 天复修」预警，填写意见后放行或驳回。
+4. 从工单跳到 `/catalog`，在右侧抽屉给缺单位的零件补单位或改价，看跨供应商价差与审计记录。
+5. `/panorama` 用「组织与车辆调整」预演一次调拨，确认落库后看历史工单归属快照保持不变。
+6. `/vehicle` 拖动拆解滑块，点击维修时间轴高亮 3D 部位。
+7. 横幅点「重置演示库」，一切复原。
+
+---
+
+## 10. 自动化评测验证
+
+```bash
+python -m src.fleet_v2.eval_benchmark --unit-only     # 7 组确定性单测，不调用大模型
+python -m src.fleet_v2.eval_benchmark --workers 4     # 加跑 38 单真实报修回归
+```
+
+**7 组确定性单测**（复制到临时库副本运行，正式库零改动）：
+
+| # | 覆盖场景 |
+| --- | --- |
+| 1 | 组织新增与改名（草稿预览 + 幂等提交） |
+| 2 | 新购入库与车辆调拨（历史维修单归属快照不串账） |
+| 3 | 组织合并与解散（批量调拨 + 历史账目永久保留） |
+| 4 | 车辆软报废 + 报废车报修红灯拦截 |
+| 5 | 规则动态修改 + 审计日志 + OCR 价格异常 / 规格不符 / 超价硬红线 |
+| 6 | Excel 白盒导出（含公式）+ 修改回导闭环 |
+| 7 | 生命周期与保险字段 + 3 条到期提醒阈值 + 标准 16 列 Excel 回导 |
+
+**38 单真实报修回归**：并发跑真实历史报修原文，统计车辆锁定正确率（跨项目歧义时「不乱锁」计为正确）、合同价目命中情况、红黄绿分布与端到端耗时。
+
+前端以 TypeScript 严格类型检查（`tsc -b`）与 `oxlint` 守护代码质量。
+
+---
+
+## 11. 第三方开源依赖
 
 | 类别 | 组件 | 用途 |
 | --- | --- | --- |
-| 后端 | FastAPI、Uvicorn、Pydantic | API 服务与数据校验 |
-| 后端 | SQLite（含 FTS5 全文检索） | 数据存储与零件检索 |
-| 后端 | openai（Python SDK，对接 OpenAI 兼容接口） | 调用大模型 |
-| 后端 | openpyxl、pandas | Excel 导出/回导 |
-| 后端 | python-dotenv、python-multipart | 配置读取、文件上传 |
-| 后端 | lark-oapi | 飞书长连接机器人 |
-| 前端 | React 19、React Router 7 | 页面与路由 |
-| 前端 | Vite 8、TypeScript、Tailwind CSS v4、oxlint | 构建与样式 |
+| 后端 | FastAPI · Uvicorn · Pydantic | API 服务与数据校验 |
+| 后端 | SQLite（FTS5） | 存储与零件全文检索 |
+| 后端 | openai（Python SDK） | 对接 OpenAI 兼容大模型接口 |
+| 后端 | openpyxl · pandas | Excel 导出 / 回导 |
+| 后端 | python-dotenv · python-multipart | 配置读取、文件上传 |
+| 后端 | lark-oapi | 飞书长连接机器人与交互卡片 |
+| 前端 | React 19 · React Router 7 | 页面与路由 |
+| 前端 | Vite 8 · TypeScript · Tailwind CSS v4 · oxlint | 构建、样式与代码检查 |
 | 前端 | ECharts 6 | 看板图表 |
-| 前端 | @xyflow/react（React Flow） | 核价留痕画布、组织全景图、零件全景图 |
+| 前端 | @xyflow/react（React Flow） | 核价分析链、组织全景图、零件全景图画布 |
 | 前端 | Three.js | 3D 车辆渲染 |
 | 前端 | Framer Motion | 页面过渡动画 |
-| 模型服务 | 智谱 GLM（OpenAI 兼容接口，可替换） | 文本理解；可选视觉模型 |
+| 模型服务 | 智谱 GLM（OpenAI 兼容接口，可替换） | 文本理解与视觉转写 |
 
-3D 车辆模型由 `vehicle_3d_demo/` 与 `frontend_v2/src/pages/vehicle/three/` 中的程序化几何代码构建，不含外部商业模型文件。
+3D 车辆模型全部由 `frontend_v2/src/pages/vehicle/three/` 与 `vehicle_3d_demo/` 中的程序化几何代码生成，不含外部模型文件。
 
-## 7. 本次核心新增内容
+---
 
-最近几次提交（见 `git log`）新增的关键能力：
+<div align="center">
 
-- **零件与报价全景图 `/catalog`**：双视图、价目在线新增/编辑（含全文索引同步与审计）、核价单与合同零件的双向跳转。
-- **全景页重设计**：层级节点图、历史归属快照对照、自然语言与图上调拨预演落库。
-- **双库热切换与演示沙盒**：顶栏切换、一键重置、API 与飞书机器人同步跟随，保证现场演示不污染正式台账。
-- **独立 Fleet V2 飞书机器人**：文字/拍照进件、帮助卡片、卡片内审批与草稿确认（可配置审批人白名单）。
-- **单车页与看板完善**：3D 拆解/透视、生命周期卡片、16 列台账与 Excel 回导。
+作品说明见 [`docs/PROJECT_INTRO.md`](docs/PROJECT_INTRO.md) · 接口规范见 [`src/fleet_v2/API_SPEC.md`](src/fleet_v2/API_SPEC.md)
 
-## 8. 验证与评测方式
-
-`src/fleet_v2/eval_benchmark.py` 提供两部分验证：
-
-```bash
-python -m src.fleet_v2.eval_benchmark --unit-only     # 仅确定性单元测试（不调用大模型）
-python -m src.fleet_v2.eval_benchmark --workers 4     # 加跑 38 单真实报修回归（需大模型密钥）
-```
-
-- **7 组确定性单元测试**（在临时库副本上运行，不改动正式库）：
-  1. 组织新增与改名（草稿预览、幂等提交）
-  2. 新购入库与车辆调拨（历史维修单快照不串账）
-  3. 组织合并与解散（批量调拨，历史账目保留）
-  4. 车辆软报废与报废车红灯拦截
-  5. 规则动态修改 + 审计日志 + 价格识别异常/规格不符/超价硬红线
-  6. Excel 导出（含公式）与修改回导闭环
-  7. 生命周期与保险字段、3 条提醒阈值、标准 16 列 Excel 回导
-- **38 单真实报修回归**：读取 `var/car_repair/intake_history.json`，统计车辆锁定是否正确（跨项目歧义时「不乱锁」视为正确）、价目匹配情况、红绿灯分布与耗时。
-
-**说明**：以上两项都依赖本仓库不提供的数据（`data/fleet.db`、`intake_history.json`），评委如需复现需向作者索取脱敏数据；本仓库**未附带测试通过的运行结果**，请以实际运行输出为准。前端未配置自动化测试，仅有 TypeScript 类型检查与 oxlint 规则配置。
-
-## 9. 落地边界（坦诚说明）
-
-- **数据来源**：价目来自合同与招标文件的结构化入库，部分价目因识别质量被标记为「缺单位」或「价格存疑」，核价时会提示或拦截，需人工对照原件确认。组织、车辆、保险、财务台账来自客户提供的表格，存在多来源差异，系统做的是**暴露差异**而非自动改写。
-- **大模型依赖**：进件与自然语言对话需要自备大模型密钥；模型输出仅用于理解与拆解，价格与灯色由规则决定。合同外联网比价默认关闭，页面读取的是缓存库，缓存为空时无数据。
-- **未覆盖的内容**：未接入车载定位/OBD/ERP/财务系统的实时数据接口；未实现多用户账号与细粒度权限体系（审批白名单仅用于飞书卡片）；Excel 回导以标准 16 列/全量格式为准，不适配任意自定义表头；价格预测、保养周期预测等未实现（单车页的保养建议基于规则阈值）。
-- **安全与隔离**：密钥只通过 `.env` 注入，已在 `.gitignore` 中排除；数据库文件不入库；演示库与正式库物理分离，重置接口只作用于演示库。
-- **后续深化条件**：数据模型已按金额整数分、归属快照、审计日志设计，具备接入外部系统、扩展更多规则与车型的基础。
-
-## 10. 评分维度速查
-
-| 评分维度 | 本仓库的证据位置 |
-| --- | --- |
-| 业务价值 30% | 第 1 节痛点对照；价目 1,950 条、388 辆车、39 个组织（见 `API_SPEC.md` 示例数据） |
-| 完成度与可用性 25% | 第 4 节 5 大模块 + 演示沙盒；`API_SPEC.md` 列出 20+ 个已实现接口；第 8 节 7 组单测 |
-| 创新性 20% | 第 2 节「AI 看懂、规则算钱、人工兜底」；`agent_trace` 全链路留痕 |
-| 落地可行性 15% | 第 5、9 节：环境变量、数据边界、隔离策略、已知限制 |
-| 演示效果 10% | 演示库一键重置，多月红黄绿工单与调拨事件预置；`/trace` 默认大白话视图 |
+</div>

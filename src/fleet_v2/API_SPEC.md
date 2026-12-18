@@ -55,7 +55,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 {
   "as_of": "2026-12-18",
   "filters": {"dept": null, "project": null, "start_date": null, "end_date": null, "q": null},
-  "filter_options": {"departments": ["市容板块", "物业板块", "安保板块", "..."], "projects": [{"id": "org_b5834838c6", "dept": "市容板块", "project_name": "永联环卫", "status": "active"}]},
+  "filter_options": {"departments": ["市容板块", "物业板块", "安保板块", "..."], "projects": [{"id": "org_b5834838c6", "dept": "市容板块", "project_name": "示例环卫", "status": "active"}]},
   "kpis": {
     "total_vehicles": 388,
     "active_vehicles": 379,
@@ -158,9 +158,9 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
       "id": "RO-20261218-1021421F",
       "vehicle_id": "浅蓝50",
       "org_id_snapshot": "org_b5834838c6",
-      "org_name_snapshot": "市容板块/永联环卫",
-      "raw_text": "永联环卫，50 号四轮八桶车\n①雨刮臂断了，雨刮片坏了。换雨刮臂一套。\n②换 550 型 雨刮片一个 。",
-      "reported_project": "永联环卫",
+      "org_name_snapshot": "市容板块/示例环卫",
+      "raw_text": "示例环卫，50 号四轮八桶车\n①雨刮臂断了，雨刮片坏了。换雨刮臂一套。\n②换 550 型 雨刮片一个 。",
+      "reported_project": "示例环卫",
       "reported_shop": "",
       "symptom": "雨刮臂断裂、雨刮片损坏",
       "declared_total_fen": null,
@@ -174,7 +174,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
         {"level": "yellow", "code": "FULLY_DEPRECIATED", "message": "该车已满折旧（48/48个月，原值¥43,982.30），建议结合维修成本评估换车"}
       ],
       "agent_trace": [
-        {"round": 1, "tool": "find_vehicle", "args": {"project_hint": "永联环卫", "query": "50号四轮八桶车"}, "duration_ms": 11.6, "llm_ms": 2652.3, "result_count": 1, "status": "matched"},
+        {"round": 1, "tool": "find_vehicle", "args": {"project_hint": "示例环卫", "query": "50号四轮八桶车"}, "duration_ms": 11.6, "llm_ms": 2652.3, "result_count": 1, "status": "matched"},
         {"round": 2, "tool": "get_vehicle_catalog", "args": {"vehicle_id": "浅蓝50"}, "duration_ms": 9.1, "llm_ms": 972.0, "result_count": 151, "status": "ok"},
         {"round": 3, "tool": "__final_response__", "args": {}, "duration_ms": 3113.3, "result_count": 1, "status": "ok"}
       ],
@@ -191,7 +191,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
           "catalog_unit_yuan": 35.0,
           "catalog_subtotal_fen": 3500,
           "overprice_fen": null,
-          "catalog_meta": {"supplier": "杨燕", "contract_no": "CA-01-2606-001", "page_no": 16, "vehicle_category": "八桶车", "part_name": "雨刮臂", "spec": "适配", "brand": "原厂", "quality_flag": "unit_missing"}
+          "catalog_meta": {"supplier": "定点维修方A", "contract_no": "CA-01-2606-001", "page_no": 16, "vehicle_category": "八桶车", "part_name": "雨刮臂", "spec": "适配", "brand": "原厂", "quality_flag": "unit_missing"}
         }
       ]
     }
@@ -205,7 +205,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 
 ```json
 {
-  "raw_text": "永联环卫，50 号四轮八桶车\n①雨刮臂断了，雨刮片坏了。换雨刮臂一套。\n②换 550 型 雨刮片一个 。",
+  "raw_text": "示例环卫，50 号四轮八桶车\n①雨刮臂断了，雨刮片坏了。换雨刮臂一套。\n②换 550 型 雨刮片一个 。",
   "save": true,
   "allow_web_search": false
 }
@@ -261,10 +261,10 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
           "projects": [
             {
               "org_id": "org_b5834838c6",
-              "project_name": "永联环卫",
+              "project_name": "示例环卫",
               "status": "active",
               "merged_into_id": null,
-              "aliases": ["永联环卫项目"],
+              "aliases": ["示例环卫项目"],
               "vehicle_count": 16,
               "health_counts": {"green": 4, "yellow": 12, "red": 0},
               "vehicles": [
@@ -275,7 +275,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
                   "is_motor": false,
                   "vehicle_type": "电动四轮八桶车",
                   "contract_category": "八桶车",
-                  "assigned_supplier": "杨燕",
+                  "assigned_supplier": "定点维修方A",
                   "status": "active",
                   "depreciation_status": "已满折旧",
                   "depreciation_ratio": 1.0,
@@ -306,8 +306,8 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
     "asset_qty_discrepancies": [
       {"asset_code": "CB-Y-10007", "t1_name": "电动巡逻车", "t1_qty": 1, "t2_qty": 2, "diff": 1}
     ],
-    "motor_only_in_insurance": ["苏EAC5773", "苏EFF305", "苏EH8319", "苏EH5070"],
-    "motor_only_in_finance": ["苏E2F198", "苏E2F286", "苏E2F817", "苏E2S086", "苏E57T50", "苏E59F11", "苏E5N516", "苏ECS6886"]
+    "motor_only_in_insurance": ["演示车A01", "演示车A02", "演示车A03", "演示车A04"],
+    "motor_only_in_finance": ["演示车B01", "演示车B02", "演示车B03", "演示车B04", "演示车B05", "演示车B06", "演示车B07", "演示车B08"]
   }
 }
 ```
@@ -327,9 +327,9 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
     "sticker_code": "浅蓝50",
     "vehicle_type": "电动四轮八桶车",
     "contract_category": "八桶车",
-    "assigned_supplier": "杨燕",
+    "assigned_supplier": "定点维修方A",
     "dept": "市容板块",
-    "project_name": "永联环卫",
+    "project_name": "示例环卫",
     "status": "active",
     "depreciation_status": "已满折旧",
     "model_3d_key": "four_wheel_eight_bin",
@@ -380,7 +380,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 
 ```json
 {
-  "message": "把黄98调拨到永联环卫，先预览影响，不要直接改。",
+  "message": "把黄98调拨到示例环卫，先预览影响，不要直接改。",
   "history": [],
   "allow_web_search": false
 }
@@ -398,16 +398,16 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
       "status": "pending",
       "preview": {
         "action": "transfer_vehicle",
-        "before": {"vehicle_id": "黄98", "org_id": "org_8364fe6932", "project_name": "聚成苑/新丰小区"},
-        "after": {"vehicle_id": "黄98", "org_id": "org_b5834838c6", "project_name": "永联环卫", "historical_orders_untouched": 0},
-        "impact_summary": "车辆 黄98（电动三轮双桶保洁车）从「聚成苑/新丰小区」调拨至「永联环卫」，历史 0 条维修记录归属快照保持原项目不变。"
+        "before": {"vehicle_id": "黄98", "org_id": "org_8364fe6932", "project_name": "示范小区A/示范小区B"},
+        "after": {"vehicle_id": "黄98", "org_id": "org_b5834838c6", "project_name": "示例环卫", "historical_orders_untouched": 0},
+        "impact_summary": "车辆 黄98（电动三轮双桶保洁车）从「示范小区A/示范小区B」调拨至「示例环卫」，历史 0 条维修记录归属快照保持原项目不变。"
       },
       "created_at": "2026-12-18T00:03:57+08:00"
     }
   ],
   "agent_trace": [
     {"round": 1, "tool": "find_vehicle", "args": {"query": "黄98"}, "duration_ms": 8.4, "llm_ms": 2686.1, "result_count": 1, "status": "matched"},
-    {"round": 2, "tool": "preview_asset_or_rule_change", "args": {"action": "transfer_vehicle", "params": {"to_project": "永联环卫", "vehicle_id": "黄98"}}, "duration_ms": 14.1, "llm_ms": 1375.5, "result_count": 1, "status": "ok"}
+    {"round": 2, "tool": "preview_asset_or_rule_change", "args": {"action": "transfer_vehicle", "params": {"to_project": "示例环卫", "vehicle_id": "黄98"}}, "duration_ms": 14.1, "llm_ms": 1375.5, "result_count": 1, "status": "ok"}
   ],
   "elapsed_ms": 7823.2
 }
@@ -437,9 +437,9 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
     "status": "pending",
     "preview": {
       "action": "transfer_vehicle",
-      "before": {"vehicle_id": "黄98", "org_id": "org_8364fe6932", "dept": "物业板块", "project_name": "聚成苑、新丰"},
-      "after": {"vehicle_id": "黄98", "org_id": "org_b5834838c6", "dept": "市容板块", "project_name": "永联环卫", "historical_orders_untouched": 0},
-      "impact_summary": "车辆 黄98（电动三轮双桶保洁车）从「聚成苑、新丰」调拨至「永联环卫」，历史 0 条维修记录归属快照保持原项目不变。"
+      "before": {"vehicle_id": "黄98", "org_id": "org_8364fe6932", "dept": "物业板块", "project_name": "示范小区A、示范小区B"},
+      "after": {"vehicle_id": "黄98", "org_id": "org_b5834838c6", "dept": "市容板块", "project_name": "示例环卫", "historical_orders_untouched": 0},
+      "impact_summary": "车辆 黄98（电动三轮双桶保洁车）从「示范小区A、示范小区B」调拨至「示例环卫」，历史 0 条维修记录归属快照保持原项目不变。"
     },
     "created_at": "2026-12-18T00:03:57+08:00"
   }
@@ -457,7 +457,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
   "draft_id": "draft_37a45c9bcc",
   "action": "transfer_vehicle",
   "event_ids": [1],
-  "summary": "车辆 黄98（电动三轮双桶保洁车）从「聚成苑/新丰小区」调拨至「永联环卫」，历史 0 条维修记录归属快照保持原项目不变。"
+  "summary": "车辆 黄98（电动三轮双桶保洁车）从「示范小区A/示范小区B」调拨至「示例环卫」，历史 0 条维修记录归属快照保持原项目不变。"
 }
 ```
 
@@ -469,19 +469,19 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 
 **Query 参数**：`q`、`source_type`（`motor|nonmotor`）、`supplier`、`vehicle_category`、`quality_flag`（`ok|ocr_price_anomaly|unit_missing`）、`in_scope`（bool）、`limit`、`offset`。
 
-**真实返回样例**（`?q=300-12&supplier=雪雪`）：
+**真实返回样例**（`?q=300-12&supplier=定点维修方B`）：
 
 ```json
 {
   "total": 2,
-  "suppliers": ["机动车招标目录", "杨燕", "雪雪"],
+  "suppliers": ["机动车招标目录", "定点维修方A", "定点维修方B"],
   "categories": ["三轮车", "二轮车", "八桶车", "..."],
   "quality_counts": {"ocr_price_anomaly": 6, "ok": 1094, "unit_missing": 850},
   "items": [
     {
       "id": 1530,
       "source_type": "nonmotor",
-      "supplier": "雪雪",
+      "supplier": "定点维修方B",
       "contract_no": "CA-01-2605-001",
       "source_row": 619,
       "page_no": 8,
@@ -513,7 +513,7 @@ uvicorn src.fleet_v2.api:app --host 127.0.0.1 --port 8010
 ### 6.1.3 人工新增价目：`POST /api/v2/catalog`
 
 ```json
-{"source_type": "nonmotor", "supplier": "雪雪", "vehicle_category": "三轮车", "part_name": "外胎",
+{"source_type": "nonmotor", "supplier": "定点维修方B", "vehicle_category": "三轮车", "part_name": "外胎",
  "spec": "300-12", "brand": "", "unit": "条", "unit_price_yuan": 85, "price_verified": false, "note": "补录"}
 ```
 
