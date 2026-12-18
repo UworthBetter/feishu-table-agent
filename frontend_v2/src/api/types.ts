@@ -449,7 +449,36 @@ export interface VehicleLifecycleCard {
   [extra: string]: unknown
 }
 
+export interface VehiclePartRow {
+  id: number
+  source_row: number
+  part_name: string
+  spec: string
+  unit: string
+  brand: string
+  supplier: string
+  contract_no: string
+  vehicle_category: string
+  preferred: boolean
+  quality_flag: string
+  raw_flags: string
+  page_no: number | null
+  unit_price_fen: number | null
+}
+
 export interface VehicleLifecycleResponse {
+  observed_on?: string
+  visual?: {
+    key: string
+    remark: string
+    workbook: string
+    sheet: string
+    basis?: string
+    message: string
+    front: string
+    rear: string
+    rows: VehiclePartRow[]
+  }
   vehicle: VehicleLifecycleCard
   depreciation_progress: DepreciationProgress
   asset_events: VehicleAssetEvent[]

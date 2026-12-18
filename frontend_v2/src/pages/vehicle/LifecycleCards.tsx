@@ -220,15 +220,15 @@ export function LifecycleCards({ data, onUpdated, onError }: Props) {
             </div>
           </div>
           <div>
-            <div className="text-[10.5px] text-ink-500">近 12 月维修</div>
+            <div className="text-[10.5px] text-ink-500">近 12 月报修金额</div>
             <div className="mt-0.5 font-mono text-[13.5px] font-semibold text-glow-cyan">
-              {fmtFen(v.recent_12m_repair_fen)}
+              {v.recent_12m_repair_fen ? fmtFen(v.recent_12m_repair_fen) : '—'}
             </div>
           </div>
           <div>
-            <div className="text-[10.5px] text-ink-500">维修占原值</div>
+            <div className="text-[10.5px] text-ink-500">报修金额占原值</div>
             <div className="mt-0.5 font-mono text-[13.5px] font-semibold text-ink-100">
-              {rtvPct !== null ? `${rtvPct}%` : '—'}
+              {rtvPct !== null && v.recent_12m_repair_fen ? `${rtvPct}%` : '—'}
             </div>
           </div>
         </div>

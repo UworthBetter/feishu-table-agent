@@ -49,7 +49,7 @@ export function HistoryPanels({
             <EmptyState
               compact
               title="暂无部位报修记录"
-              description="该车产生真实维修工单后，将自动汇总各部位更换频次与费用"
+              description="该车产生真实维修工单后，将自动汇总各部位报修明细与金额"
             />
           ) : (
             <div className="space-y-2.5">
@@ -76,7 +76,7 @@ export function HistoryPanels({
                         {asm && <span className="text-[10.5px] text-ink-500">→ {asm}</span>}
                       </div>
                       <span className="font-mono text-[12px] text-glow-cyan">
-                        {z.repair_count} 次 · {fmtFen(z.total_spend_fen)}
+                        {z.repair_count} 条 · {fmtFen(z.total_spend_fen)}
                       </span>
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-300">
@@ -157,7 +157,7 @@ export function HistoryPanels({
           subtitle={
             selectedAssembly
               ? `已按「${selectedAssembly}」过滤（共 ${filteredOrders.length} 条）· 点击维修单可在 3D 模型高亮报修部位`
-              : `共 ${data.repair_timeline.length} 条真实维修记录 · 点击维修单可在 3D 模型高亮报修部位`
+              : `共 ${data.repair_timeline.length} 条报修记录 · 点击维修单可在 3D 模型高亮报修部位`
           }
           extra={
             selectedAssembly && (

@@ -46,17 +46,8 @@ export function VehicleSwitcher({
     : '/panorama'
 
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-4">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 text-[10.5px] uppercase tracking-[0.3em] text-glow-cyan/80">
-          <span className="font-mono">Page 03</span>
-          <span className="h-px w-8 bg-gradient-to-r from-glow-cyan/60 to-transparent" />
-          <span>Vehicle Lifecycle</span>
-        </div>
-        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-wide text-gradient">
-          单车 3D 全生命周期检视
-        </h1>
-      </div>
+    <div className="vh-switch flex flex-wrap items-center gap-3">
+      <h1 className="text-[21px] font-semibold tracking-wide text-gradient">单车生命周期</h1>
 
       {/* 切车检索框 */}
       <div className="relative ml-auto min-w-[280px] max-w-[420px] flex-1">
@@ -71,7 +62,7 @@ export function VehicleSwitcher({
               setQuery(e.target.value)
               setOpen(true)
             }}
-            placeholder={`切换车辆（共 ${vehicles.length || 388} 辆 · 搜车牌 / 贴码 / 裸号 / 项目）`}
+            placeholder={`切换车辆（共 ${vehicles.length || '—'} 辆 · 搜车牌 / 贴码 / 裸号 / 项目）`}
             className="field w-full pl-8 pr-8 text-[12.5px]"
           />
           {query && (
@@ -160,7 +151,7 @@ export function VehicleSwitcher({
         </button>
         <Link to={panoramaHref} className="btn btn-primary h-9 px-3.5 text-[12.5px]">
           <IconGlobe size={14} />
-          在节点图查看归属 →
+          查看归属
         </Link>
       </div>
     </div>

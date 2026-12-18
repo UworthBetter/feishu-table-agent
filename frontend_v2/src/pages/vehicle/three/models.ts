@@ -1,3 +1,4 @@
+import { bin, bedTrim, electricCab, trikeTrim } from './coachwork'
 // 参数化 3D 车型库：复用 vehicle_3d_demo 三款精细车模并扩展电三轮、四轮八桶/巡逻、两轮车、乘用车四款
 import * as THREE from 'three'
 import { ASSEMBLIES, type AssemblyName } from './classify'
@@ -68,17 +69,29 @@ function mirror(
   b: THREE.Vector3,
   size: [number, number, number] = [0.05, 0.3, 0.16],
 ) {
+  parent = place(parent, new THREE.Group())
+  parent.userData.shape = 'mirror'
   parent.add(rod(a, b, 0.014, M.chrome))
   const head = box(...size, M.dark, 0.02)
+
   head.position.copy(b)
   parent.add(head)
   const glass = box(0.006, size[1] * 0.88, size[2] * 0.86, M.chrome)
+
   glass.position.copy(b).add(V3(-size[0] / 2 - 0.004, 0, 0))
   parent.add(glass)
   return head
 }
 
-function leafSpring(parent: THREE.Object3D, M: BaseMaterials, x: number, y: number, z: number, len: number, n = 5) {
+function leafSpring(
+  parent: THREE.Object3D,
+  M: BaseMaterials,
+  x: number,
+  y: number,
+  z: number,
+  len: number,
+  n = 5,
+) {
   const g = grp(parent, x, y, z)
   for (let i = 0; i < n; i++) place(g, box(len * (1 - i * 0.16), 0.022, 0.07, M.steel), 0, -i * 0.024, 0)
   place(g, box(0.06, 0.12 + n * 0.024, 0.09, M.frame), 0, -0.05, 0)
@@ -92,12 +105,35 @@ function engineBlock(parent: THREE.Object3D, M: BaseMaterials, s = 1, opt: { cov
   place(g, box(0.6 * s, 0.12 * s, 0.46 * s, M.engine2, 0.02 * s), 0, 0.27 * s, 0)
   const cover = box(0.56 * s, 0.08 * s, 0.32 * s, std(opt.cover ?? 0xb8392a, 0.35, 0.5), 0.03 * s)
   place(g, cover, 0, 0.37 * s, 0)
-  for (let i = 0; i < 4; i++) place(g, box(0.02 * s, 0.03 * s, 0.3 * s, M.chrome), (-0.21 + i * 0.14) * s, 0.42 * s, 0)
+  for (let i = 0; i < 4; i++)
+    place(g, box(0.02 * s, 0.03 * s, 0.3 * s, M.chrome), (-0.21 + i * 0.14) * s, 0.42 * s, 0)
   place(g, box(0.5 * s, 0.14 * s, 0.4 * s, M.dark, 0.02 * s), 0, -0.27 * s, 0)
   for (let i = 0; i < 4; i++) {
     const x = (-0.21 + i * 0.14) * s
-    g.add(tube([[x, 0.25 * s, 0.22 * s], [x, 0.3 * s, 0.32 * s], [x * 0.6, 0.38 * s, 0.36 * s]], 0.022 * s, M.engine2, 12))
-    g.add(tube([[x, 0.2 * s, -0.23 * s], [x, 0.18 * s, -0.3 * s], [x * 0.5, 0.12 * s, -0.33 * s]], 0.025 * s, M.copper, 12))
+    g.add(
+      tube(
+        [
+          [x, 0.25 * s, 0.22 * s],
+          [x, 0.3 * s, 0.32 * s],
+          [x * 0.6, 0.38 * s, 0.36 * s],
+        ],
+        0.022 * s,
+        M.engine2,
+        12,
+      ),
+    )
+    g.add(
+      tube(
+        [
+          [x, 0.2 * s, -0.23 * s],
+          [x, 0.18 * s, -0.3 * s],
+          [x * 0.5, 0.12 * s, -0.33 * s],
+        ],
+        0.025 * s,
+        M.copper,
+        12,
+      ),
+    )
   }
   const fx = 0.33 * s
   const pul: [number, number, number, number][] = [
@@ -123,7 +159,8 @@ function engineBlock(parent: THREE.Object3D, M: BaseMaterials, s = 1, opt: { cov
 function radiator(parent: THREE.Object3D, M: BaseMaterials, x: number, y: number, h: number, w: number) {
   const g = grp(parent, x, y, 0)
   place(g, box(0.07, h, w, M.dark, 0.01))
-  for (let i = 0; i < 12; i++) place(g, box(0.075, 0.012, w * 0.92, M.steel), 0, -h / 2 + (i + 0.5) * (h / 12), 0)
+  for (let i = 0; i < 12; i++)
+    place(g, box(0.075, 0.012, w * 0.92, M.steel), 0, -h / 2 + (i + 0.5) * (h / 12), 0)
   const fan = grp(g, -0.1, 0, 0)
   place(fan, cylX(0.05, 0.06, M.darker))
   for (let i = 0; i < 7; i++) {
@@ -140,7 +177,8 @@ function filterCan(M: BaseMaterials, r: number, h: number, mat: THREE.Material, 
   const g = new THREE.Group()
   g.add(cyl(r, r, h, mat, 24))
   place(g, cyl(r * 1.04, r * 1.04, h * 0.12, band, 24), 0, h * 0.42, 0)
-  for (let i = 0; i < 3; i++) place(g, torus(r * 1.0, r * 0.03, M.darker, 24), 0, -h * 0.25 + i * h * 0.15, 0, PI / 2)
+  for (let i = 0; i < 3; i++)
+    place(g, torus(r * 1.0, r * 0.03, M.darker, 24), 0, -h * 0.25 + i * h * 0.15, 0, PI / 2)
   return g
 }
 
@@ -228,7 +266,11 @@ interface FinalizeOptions {
   spinners?: THREE.Object3D[]
 }
 
-function finalize(root: THREE.Group, A: Record<AssemblyName, THREE.Group>, opt: FinalizeOptions): BuiltVehicleModel {
+function finalize(
+  root: THREE.Group,
+  A: Record<AssemblyName, THREE.Group>,
+  opt: FinalizeOptions,
+): BuiltVehicleModel {
   for (const n of ASSEMBLIES) {
     const g = A[n]
     g.userData.anchor = opt.anchors?.[n] || g
@@ -248,7 +290,7 @@ function finalize(root: THREE.Group, A: Record<AssemblyName, THREE.Group>, opt: 
 // 1. 货车 / 自卸车 / 工程作业车 / 装载机
 // =====================================================================
 export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
-  const M = baseMaterials({ paint: 0x2a66d9, stripe: 0xf2f5f8 })
+  const M = baseMaterials({ paint: 0x20548d, stripe: 0xf2f5f8 })
   const boxPaint = std(0x4d6382, 0.45, 0.55)
   const ribPaint = std(0x33445c, 0.45, 0.6)
   const { root, A } = makeAsm()
@@ -260,16 +302,73 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
 
   A[SHELL].userData.dir = V3(0, 1.75, 0)
   const cab = ex(grp(A[SHELL]), 0.65, 0.35, 0)
-  cab.add(extrudeProfile([[1.22, 0.74], [2.78, 0.74], [2.82, 1.42], [2.55, 2.18], [2.42, 2.26], [1.34, 2.26], [1.22, 2.14]], W, M.paint, 0.05))
+  cab.add(
+    extrudeProfile(
+      [
+        [1.22, 0.74],
+        [2.78, 0.74],
+        [2.82, 1.42],
+        [2.55, 2.18],
+        [2.42, 2.26],
+        [1.34, 2.26],
+        [1.22, 2.14],
+      ],
+      W,
+      M.paint,
+      0.05,
+    ),
+  )
   const ws = segFrame(2.82, 1.46, 2.56, 2.16, 0.056)
   cab.add(ws)
   place(ws, box(0.012, ws.userData.len as number, W * 0.86, M.glass))
   place(ws, box(0.008, (ws.userData.len as number) + 0.04, W * 0.9, M.darker), -0.006, 0, 0)
   for (const s of [-1, 1]) {
     const zz = s * (W / 2 + 0.004)
-    place(cab, flatShape([[1.88, 1.46], [2.7, 1.46], [2.5, 2.12], [1.88, 2.12]], M.darker), 0, 0, zz - s * 0.001)
-    place(cab, flatShape([[1.91, 1.49], [2.66, 1.49], [2.48, 2.09], [1.91, 2.09]], M.glass), 0, 0, zz + s * 0.002)
-    place(cab, flatShape([[1.36, 1.5], [1.78, 1.5], [1.78, 2.08], [1.36, 2.08]], M.glass), 0, 0, zz + s * 0.002)
+    place(
+      cab,
+      flatShape(
+        [
+          [1.88, 1.46],
+          [2.7, 1.46],
+          [2.5, 2.12],
+          [1.88, 2.12],
+        ],
+        M.darker,
+      ),
+      0,
+      0,
+      zz - s * 0.001,
+    )
+    place(
+      cab,
+      flatShape(
+        [
+          [1.91, 1.49],
+          [2.66, 1.49],
+          [2.48, 2.09],
+          [1.91, 2.09],
+        ],
+        M.glass,
+      ),
+      0,
+      0,
+      zz + s * 0.002,
+    )
+    place(
+      cab,
+      flatShape(
+        [
+          [1.36, 1.5],
+          [1.78, 1.5],
+          [1.78, 2.08],
+          [1.36, 2.08],
+        ],
+        M.glass,
+      ),
+      0,
+      0,
+      zz + s * 0.002,
+    )
     place(cab, box(0.008, 1.32, 0.006, M.darker), 1.84, 1.46, zz)
     place(cab, box(0.86, 0.008, 0.006, M.darker), 2.27, 0.82, zz)
     place(cab, box(0.12, 0.03, 0.03, M.chrome, 0.01), 1.98, 1.36, zz + s * 0.012)
@@ -294,8 +393,16 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
   const CW = 1.96
   place(cargo, box(CL, 0.08, CW, boxPaint, 0.01), cx, 0.9, 0)
   for (const s of [-1, 1]) {
+    for (let i = 0; i < 14; i++)
+      place(cargo, box(0.244, 0.047, 0.01, i % 2 ? M.white : M.red), -2.602 + i * 0.273, 0.93, s * 1.05)
+    for (let i = 0; i < 6; i++) {
+      const x = -2.53 + i * 0.672
+      place(cargo, box(0.107, 0.118, 0.03, M.hub, 0.005), x, 1.044, s * 1.027)
+      place(cargo, cylX(0.021, 0.153, M.rim), x, 1.019, s * 1.055)
+    }
     place(cargo, box(CL, 0.55, 0.05, boxPaint, 0.01), cx, 1.215, s * (CW / 2))
-    for (let x = -2.65; x <= 1.0; x += 0.405) place(cargo, box(0.06, 0.56, 0.05, ribPaint, 0.01), x, 1.215, s * (CW / 2 + 0.035))
+    for (let x = -2.65; x <= 1.0; x += 0.405)
+      place(cargo, box(0.06, 0.56, 0.05, ribPaint, 0.01), x, 1.215, s * (CW / 2 + 0.035))
     place(cargo, box(CL + 0.04, 0.07, 0.09, ribPaint, 0.015), cx, 1.5, s * (CW / 2 + 0.02))
     place(cargo, box(CL + 0.04, 0.07, 0.09, ribPaint, 0.015), cx, 0.93, s * (CW / 2 + 0.02))
     place(cargo, fender(R + 0.07, 0.03, 0.48, 0.12, PI - 0.12, M.dark), RX, R, s * 0.79)
@@ -306,30 +413,62 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
   place(cargo, box(0.06, 0.82, CW, boxPaint, 0.01), 1.09, 1.33, 0)
   for (let i = 0; i < 4; i++) place(cargo, box(0.05, 0.05, CW, ribPaint), 1.12, 1.0 + i * 0.2, 0)
   place(cargo, box(0.06, 0.55, CW, boxPaint, 0.01), -2.78, 1.215, 0)
-  for (let i = 0; i < 8; i++) place(cargo, box(0.012, 0.08, 0.22, i % 2 ? M.red : M.white), -2.815, 1.02, -0.85 + i * 0.243)
+  for (let i = 0; i < 8; i++)
+    place(cargo, box(0.012, 0.08, 0.22, i % 2 ? M.red : M.white), -2.815, 1.02, -0.85 + i * 0.243)
   for (const s of [-1, 1]) place(cargo, cylZ(0.025, 0.12, M.chrome), -2.82, 1.48, s * 0.7)
   place(cargo, box(0.08, 0.12, 1.7, M.steel, 0.02), -2.72, 0.42, 0)
   place(cargo, plate(opts.code, M, '#f5c518', '#111'), -2.8, 0.72, 0, 0, -PI / 2)
 
   A[POWER].userData.dir = V3(1.45, 0.55, 0)
   const eng = grp(A[POWER], 2.1, 0.98, 0)
+  eng.userData.shape = 'engine'
   engineBlock(eng, M, 1)
   radiator(A[POWER], M, 2.7, 1.05, 0.5, 0.72)
   const fil = grp(A[POWER])
-  ex(place(fil, filterCan(M, 0.055, 0.16, M.filterOrange), 1.98, 0.8, 0.33), 0, -0.1, 0.55)
-  ex(place(fil, filterCan(M, 0.05, 0.18, M.filterWhite, M.filterBlue), 1.72, 1.0, 0.38), 0, 0.25, 0.6)
+  fil.userData.shape = 'filter'
+  ex(place(fil, filterCan(M, 0.055, 0.16, M.filterOrange), 1.98, 0.8, 0.33), 0, -0.1, 0.55).userData.part =
+    '机油滤芯'
+  ex(
+    place(fil, filterCan(M, 0.05, 0.18, M.filterWhite, M.filterBlue), 1.72, 1.0, 0.38),
+    0,
+    0.25,
+    0.6,
+  ).userData.part = '柴油滤芯'
   const sep = ex(grp(fil, 1.52, 0.95, 0.42), -0.15, 0.15, 0.75)
+  sep.userData.part = '油水分离器'
   place(sep, cyl(0.055, 0.055, 0.06, M.filterBlue), 0, 0.08, 0)
   place(sep, cyl(0.05, 0.04, 0.12, std(0xd6ecff, 0.05, 0.2, { transparent: true, opacity: 0.55 })), 0, -0.02, 0)
   const af = ex(grp(fil, 1.0, 0.62, 0.62), -0.2, 0.25, 0.7)
+  af.userData.part = '空气滤芯'
   place(af, cylZ(0.13, 0.3, M.darker))
   for (let i = 0; i < 4; i++) place(af, cylZ(0.135, 0.015, M.dark), 0, 0, -0.1 + i * 0.066)
-  A[POWER].add(tube([[1.0, 0.7, 0.48], [1.4, 0.9, 0.35], [1.85, 1.2, 0.25]], 0.045, M.hose))
+  A[POWER].add(
+    tube(
+      [
+        [1.0, 0.7, 0.48],
+        [1.4, 0.9, 0.35],
+        [1.85, 1.2, 0.25],
+      ],
+      0.045,
+      M.hose,
+    ),
+  )
   const tank = grp(A[POWER], 0.35, 0.55, 0.66)
   place(tank, cylX(0.18, 0.7, M.steel))
   for (const d of [-0.22, 0.22]) place(tank, cylX(0.186, 0.03, M.darker), d, 0, 0)
   place(tank, cyl(0.04, 0.04, 0.05, M.darker), 0.15, 0.19, 0)
-  A[POWER].add(tube([[1.95, 0.9, -0.33], [1.6, 0.6, -0.55], [0.6, 0.55, -0.6], [0.0, 0.55, -0.6]], 0.035, M.steel))
+  A[POWER].add(
+    tube(
+      [
+        [1.95, 0.9, -0.33],
+        [1.6, 0.6, -0.55],
+        [0.6, 0.55, -0.6],
+        [0.0, 0.55, -0.6],
+      ],
+      0.035,
+      M.steel,
+    ),
+  )
   place(A[POWER], cylX(0.11, 0.55, M.steel), -0.2, 0.55, -0.62)
 
   for (const s of [-1, 1]) {
@@ -361,15 +500,24 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
   bell.rotateZ(PI / 2)
   place(C, new THREE.Mesh(bell, M.engine2), 1.7, 0.94, 0)
   const clutch = ex(grp(C, 1.76, 0.95, 0), 0.0, 0.55, 0.8)
+  clutch.userData.part = '压盘总成三级减震'
   place(clutch, cylX(0.17, 0.02, M.copper))
   place(clutch, cylX(0.19, 0.04, M.steel), -0.05, 0, 0)
-  for (let i = 0; i < 6; i++) place(clutch, box(0.03, 0.1, 0.03, M.chrome), 0.015, Math.cos((i / 6) * PI * 2) * 0.1, Math.sin((i / 6) * PI * 2) * 0.1)
+  for (let i = 0; i < 6; i++)
+    place(
+      clutch,
+      box(0.03, 0.1, 0.03, M.chrome),
+      0.015,
+      Math.cos((i / 6) * PI * 2) * 0.1,
+      Math.sin((i / 6) * PI * 2) * 0.1,
+    )
   const gb = grp(C, 1.38, 0.92, 0)
   place(gb, box(0.44, 0.3, 0.3, M.engine2, 0.04))
   for (let i = 0; i < 4; i++) place(gb, box(0.02, 0.3, 0.31, M.engine), -0.15 + i * 0.1, 0, 0)
   place(gb, cyl(0.04, 0.05, 0.2, M.darker), 0.05, 0.22, 0)
   C.add(rod(V3(1.15, 0.86, 0), V3(RX + 0.2, R + 0.02, 0), 0.04, M.steel))
-  for (const p of [V3(1.13, 0.86, 0), V3(RX + 0.22, R + 0.02, 0)]) place(C, sphere(0.06, M.engine), p.x, p.y, p.z)
+  for (const p of [V3(1.13, 0.86, 0), V3(RX + 0.22, R + 0.02, 0)])
+    place(C, sphere(0.06, M.engine), p.x, p.y, p.z)
   place(C, box(0.1, 0.08, 0.14, M.dark), 0.2, 0.62, 0)
 
   const L = A[LAMPS]
@@ -378,6 +526,7 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
     ex(place(L, box(0.05, 0.1, 0.11, M.lightA, 0.02), 2.88, 1.1, s * 0.92), 2.3, 0.75, 0)
     ex(place(L, cylX(0.05, 0.03, M.lightW), 3.03, 0.62, s * 0.7), 2.3, 0.75, 0)
     const tl = ex(grp(L, -2.79, 0.55, s * 0.72), -1.0, 0.25, 0)
+    tl.userData.shape = 'light'
     place(tl, box(0.04, 0.12, 0.26, M.dark, 0.01))
     place(tl, box(0.03, 0.09, 0.1, M.lightR, 0.01), -0.02, 0, -s * 0.06)
     place(tl, box(0.03, 0.09, 0.08, M.lightA, 0.01), -0.02, 0, s * 0.07)
@@ -385,11 +534,18 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
   const roof = ex(grp(L, 1.95, 2.36, 0), 0.65, 2.55, 0)
   place(roof, box(0.22, 0.1, 0.9, M.lightA, 0.04))
   place(roof, box(0.24, 0.03, 0.95, M.darker, 0.01), 0, -0.06, 0)
-  for (const z of [-0.6, 0, 0.6]) place(L, box(0.05, 0.04, 0.1, M.lightA, 0.01), 2.5, 2.3, z).userData.ex = V3(0.65, 2.45, 0)
+  for (const z of [-0.6, 0, 0.6])
+    place(L, box(0.05, 0.04, 0.1, M.lightA, 0.01), 2.5, 2.3, z).userData.ex = V3(0.65, 2.45, 0)
   const wf = ex(segFrame(2.82, 1.46, 2.56, 2.16, 0.075), 1.05, 2.1, 0)
+  wf.userData.shape = 'wiper'
   L.add(wf)
   windshieldWipers(wf, M, W)
-  ex(place(L, cyl(0.06, 0.015, 0.12, M.chrome, 16), 2.84, 0.8, 0.42, 0, 0, -PI / 2), 2.3, 0.5, 0)
+  ex(
+    place(L, cyl(0.06, 0.015, 0.12, M.chrome, 16), 2.84, 0.8, 0.42, 0, 0, -PI / 2),
+    2.3,
+    0.5,
+    0,
+  ).userData.part = '转向语音喇叭'
 
   const E = A[WORK]
   E.userData.dir = V3(0, 0.3, 0)
@@ -407,9 +563,32 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
   place(ht, box(0.3, 0.22, 0.18, M.dark, 0.02))
   place(ht, cyl(0.03, 0.03, 0.04, M.yellow), 0.08, 0.13, 0)
   place(E, cylX(0.06, 0.14, M.steel), 1.42, 0.72, -0.22)
-  E.add(tube([[1.36, 0.7, -0.22], [1.0, 0.58, -0.05], [0.3, 0.6, 0.0], [0.2, 0.62, 0]], 0.018, M.hose))
-  E.add(tube([[1.4, 0.72, -0.15], [1.0, 0.6, 0.3], [0.2, 0.62, 0.5], [-0.1, 0.6, 0.55]], 0.018, M.hose))
+  E.add(
+    tube(
+      [
+        [1.36, 0.7, -0.22],
+        [1.0, 0.58, -0.05],
+        [0.3, 0.6, 0.0],
+        [0.2, 0.62, 0],
+      ],
+      0.018,
+      M.hose,
+    ),
+  )
+  E.add(
+    tube(
+      [
+        [1.4, 0.72, -0.15],
+        [1.0, 0.6, 0.3],
+        [0.2, 0.62, 0.5],
+        [-0.1, 0.6, 0.55],
+      ],
+      0.018,
+      M.hose,
+    ),
+  )
   const bat = ex(grp(E, 0.95, 0.56, -0.66), 0, 0.3, -0.75)
+  bat.userData.shape = 'battery'
   place(bat, box(0.34, 0.24, 0.22, M.darker, 0.02))
   place(bat, box(0.35, 0.02, 0.23, M.blue), 0, 0.12, 0)
   place(bat, cyl(0.02, 0.02, 0.04, M.red), 0.1, 0.14, 0)
@@ -417,11 +596,30 @@ export function buildDump(opts: BuildModelOptions): BuiltVehicleModel {
   ex(place(E, cylX(0.075, 0.13, M.steel), 2.42, 1.12, -0.24), 0.2, 0.3, -0.6)
   ex(place(E, cylX(0.05, 0.22, M.darker), 1.86, 0.82, -0.3), 0.1, 0.1, -0.7)
   ex(place(E, cylX(0.07, 0.15, M.engine2), 2.42, 0.86, 0.26), 0.2, 0.1, 0.6)
-  E.add(tube([[2.4, 0.76, -0.38], [1.6, 0.72, -0.4], [0.9, 0.72, -0.4], [-1.5, 0.72, -0.4], [-2.6, 0.7, -0.4]], 0.012, M.wire))
+  E.add(
+    tube(
+      [
+        [2.4, 0.76, -0.38],
+        [1.6, 0.72, -0.4],
+        [0.9, 0.72, -0.4],
+        [-1.5, 0.72, -0.4],
+        [-2.6, 0.7, -0.4],
+      ],
+      0.012,
+      M.wire,
+    ),
+  )
 
   return finalize(root, A, {
     anchors: { [WHEELS]: A[WHEELS].children[1], [CHASSIS]: gb, [WORK]: lift, [LAMPS]: roof },
-    labelOff: { [SHELL]: [0, -60], [POWER]: [80, -50], [WHEELS]: [70, 70], [CHASSIS]: [-150, 90], [LAMPS]: [110, -40], [WORK]: [-170, -30] },
+    labelOff: {
+      [SHELL]: [0, -60],
+      [POWER]: [80, -50],
+      [WHEELS]: [70, 70],
+      [CHASSIS]: [-150, 90],
+      [LAMPS]: [110, -40],
+      [WORK]: [-170, -30],
+    },
   })
 }
 
@@ -442,16 +640,67 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
 
   A[SHELL].userData.dir = V3(0, 2.4, 0)
   const cab = ex(grp(A[SHELL]), 0.9, 0.2, 0)
-  cab.add(extrudeProfile([[2.35, 1.2], [4.18, 1.2], [4.22, 2.1], [4.1, 2.95], [3.9, 3.2], [2.45, 3.2], [2.35, 3.05]], W, M.paint, 0.05))
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 10; i++)
+      place(A[SHELL], box(0.232, 0.049, 0.012, i % 2 ? M.red : M.white), 0.08 + i * 0.26, 0.88, sign * 1.224)
+    place(cab, box(0.034, 0.253, 0.504, M.frame, 0.016), 4.478, 1.047, 0.941 * sign)
+    place(cab, box(0.173, 0.035, 0.033, M.orange, 0.01), 4.011, 1.745, sign * 1.203)
+    for (let i = 0; i < 4; i++)
+      place(cab, box(0.242, 0.028, 0.028, M.hub, 0.008), 2.65, 2.128 + i * 0.081, sign * 1.193)
+  }
+  cab.add(
+    extrudeProfile(
+      [
+        [2.35, 1.2],
+        [4.18, 1.2],
+        [4.22, 2.1],
+        [4.1, 2.95],
+        [3.9, 3.2],
+        [2.45, 3.2],
+        [2.35, 3.05],
+      ],
+      W,
+      M.paint,
+      0.05,
+    ),
+  )
   const ws = segFrame(4.22, 2.14, 4.1, 2.93, 0.056)
   cab.add(ws)
-  place(ws, box(0.012, ws.userData.len as number, W * 0.88, std(0x5aa3f0, 0.05, 0.9, { transparent: true, opacity: 0.5 })))
+  place(ws, box(0.012, ws.userData.len as number, W * 0.88, M.glass))
   place(ws, box(0.008, (ws.userData.len as number) + 0.05, W * 0.92, M.darker), -0.006, 0, 0)
   place(ws, box(0.016, ws.userData.len as number, 0.04, M.darker), 0.004, 0, 0)
   for (const s of [-1, 1]) {
     const zz = s * (W / 2 + 0.004)
-    place(cab, flatShape([[3.17, 2.12], [4.11, 2.12], [4.0, 2.88], [3.17, 2.88]], M.darker), 0, 0, zz - s * 0.001)
-    place(cab, flatShape([[3.2, 2.15], [4.07, 2.15], [3.97, 2.85], [3.2, 2.85]], M.glass), 0, 0, zz + s * 0.002)
+    place(
+      cab,
+      flatShape(
+        [
+          [3.17, 2.12],
+          [4.11, 2.12],
+          [4.0, 2.88],
+          [3.17, 2.88],
+        ],
+        M.darker,
+      ),
+      0,
+      0,
+      zz - s * 0.001,
+    )
+    place(
+      cab,
+      flatShape(
+        [
+          [3.2, 2.15],
+          [4.07, 2.15],
+          [3.97, 2.85],
+          [3.2, 2.85],
+        ],
+        M.glass,
+      ),
+      0,
+      0,
+      zz + s * 0.002,
+    )
     place(cab, box(0.008, 1.75, 0.006, M.darker), 3.12, 2.08, zz)
     place(cab, box(1.82, 0.14, 0.006, M.stripe), 3.27, 1.6, zz)
     place(cab, box(1.82, 0.04, 0.006, M.blue), 3.27, 1.48, zz)
@@ -480,20 +729,47 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
 
   A[POWER].userData.dir = V3(1.85, 0.7, 0)
   const eng = grp(A[POWER], 3.3, 1.5, 0)
+  eng.userData.shape = 'engine'
   engineBlock(eng, M, 1.55, { cover: 0x1e8a5a })
   radiator(A[POWER], M, 4.05, 1.7, 0.75, 1.0)
   const fil = grp(A[POWER])
-  ex(place(fil, filterCan(M, 0.07, 0.22, M.filterOrange), 3.0, 1.25, 0.52), 0, -0.1, 0.8)
-  ex(place(fil, filterCan(M, 0.06, 0.2, M.filterOrange), 3.25, 1.25, 0.52), 0, 0.15, 0.85)
-  ex(place(fil, filterCan(M, 0.065, 0.24, M.filterWhite, M.filterBlue), 2.75, 1.4, 0.55), 0, 0.3, 0.9)
+  fil.userData.shape = 'filter'
+  ex(place(fil, filterCan(M, 0.07, 0.22, M.filterOrange), 3.0, 1.25, 0.52), 0, -0.1, 0.8).userData.part =
+    '机油滤芯'
+  ex(place(fil, filterCan(M, 0.06, 0.2, M.filterOrange), 3.25, 1.25, 0.52), 0, 0.15, 0.85).userData.part =
+    '副机油滤芯'
+  ex(
+    place(fil, filterCan(M, 0.065, 0.24, M.filterWhite, M.filterBlue), 2.75, 1.4, 0.55),
+    0,
+    0.3,
+    0.9,
+  ).userData.part = '柴油滤芯'
   const sep = ex(grp(fil, 2.55, 1.35, 0.6), 0, 0.15, 0.95)
+  sep.userData.part = '柴油滤芯油水分离器'
   place(sep, cyl(0.07, 0.07, 0.08, M.filterBlue), 0, 0.1, 0)
-  place(sep, cyl(0.065, 0.05, 0.16, std(0xd6ecff, 0.05, 0.2, { transparent: true, opacity: 0.55 })), 0, -0.02, 0)
+  place(
+    sep,
+    cyl(0.065, 0.05, 0.16, std(0xd6ecff, 0.05, 0.2, { transparent: true, opacity: 0.55 })),
+    0,
+    -0.02,
+    0,
+  )
   const af = ex(grp(A[POWER], 2.08, 1.95, 1.08), -0.3, 0.6, 0.6)
+  af.userData.part = '空气滤芯'
   place(af, cyl(0.17, 0.17, 0.7, M.darker))
   for (let i = 0; i < 4; i++) place(af, cyl(0.175, 0.175, 0.02, M.dark), 0, -0.25 + i * 0.16, 0)
   place(af, cyl(0.12, 0.17, 0.1, M.dark), 0, 0.4, 0)
-  A[POWER].add(tube([[2.08, 1.55, 1.08], [2.3, 1.35, 0.9], [2.8, 1.5, 0.5]], 0.07, M.hose))
+  A[POWER].add(
+    tube(
+      [
+        [2.08, 1.55, 1.08],
+        [2.3, 1.35, 0.9],
+        [2.8, 1.5, 0.5],
+      ],
+      0.07,
+      M.hose,
+    ),
+  )
   const ft = grp(A[POWER], 1.3, 0.85, -0.95)
   place(ft, cylX(0.28, 1.0, M.steel))
   for (const d of [-0.32, 0.32]) place(ft, cylX(0.288, 0.04, M.darker), d, 0, 0)
@@ -501,7 +777,17 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   const urea = grp(A[POWER], 0.45, 0.8, -0.98)
   place(urea, box(0.4, 0.45, 0.3, M.white, 0.04))
   place(urea, cyl(0.05, 0.05, 0.05, M.blue), 0, 0.25, 0)
-  A[POWER].add(tube([[2.9, 1.3, -0.45], [2.4, 0.95, -0.75], [1.2, 0.9, 0.85]], 0.05, M.steel))
+  A[POWER].add(
+    tube(
+      [
+        [2.9, 1.3, -0.45],
+        [2.4, 0.95, -0.75],
+        [1.2, 0.9, 0.85],
+      ],
+      0.05,
+      M.steel,
+    ),
+  )
   place(A[POWER], cylX(0.17, 0.7, M.steel), 0.8, 0.85, 0.86)
 
   for (const s of [-1, 1]) {
@@ -540,9 +826,17 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   bell.rotateZ(PI / 2)
   place(C, new THREE.Mesh(bell, M.engine2), 2.72, 1.28, 0)
   const clutch = ex(grp(C, 2.8, 1.3, 0), 0, 0.9, 1.2)
+  clutch.userData.part = '压盘总成'
   place(clutch, cylX(0.25, 0.03, M.copper))
   place(clutch, cylX(0.27, 0.06, M.steel), -0.06, 0, 0)
-  for (let i = 0; i < 8; i++) place(clutch, box(0.03, 0.14, 0.04, M.chrome), 0.02, Math.cos((i / 8) * PI * 2) * 0.14, Math.sin((i / 8) * PI * 2) * 0.14)
+  for (let i = 0; i < 8; i++)
+    place(
+      clutch,
+      box(0.03, 0.14, 0.04, M.chrome),
+      0.02,
+      Math.cos((i / 8) * PI * 2) * 0.14,
+      Math.sin((i / 8) * PI * 2) * 0.14,
+    )
   const gb = ex(grp(C, 2.2, 1.22, 0), 0, 0.5, 0)
   place(gb, box(0.75, 0.42, 0.42, M.engine2, 0.05))
   for (let i = 0; i < 5; i++) place(gb, box(0.025, 0.43, 0.43, M.engine), -0.3 + i * 0.15, 0, 0)
@@ -551,20 +845,23 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   C.add(rod(V3(-0.1, 0.8, 0), V3(R1 + 0.25, R + 0.05, 0), 0.055, M.steel))
   C.add(rod(V3(R1 - 0.25, R + 0.05, 0), V3(R2 + 0.25, R + 0.05, 0), 0.05, M.steel))
   place(C, box(0.12, 0.12, 0.3, M.dark), -0.1, 0.82, 0)
-  for (const x of [1.78, R1 + 0.27, R1 - 0.27, R2 + 0.27]) place(C, sphere(0.07, M.engine), x, x > 1 ? 1.12 : R + 0.05, 0)
+  for (const x of [1.78, R1 + 0.27, R1 - 0.27, R2 + 0.27])
+    place(C, sphere(0.07, M.engine), x, x > 1 ? 1.12 : R + 0.05, 0)
 
   const L = A[LAMPS]
   const fwd = (o: THREE.Object3D) => ex(o, 2.9, 1.0, 0)
   for (const s of [-1, 1]) {
-    fwd(place(L, box(0.05, 0.16, 0.36, M.lightW, 0.03), 4.49, 1.08, s * 0.82))
+    fwd(place(L, box(0.05, 0.16, 0.36, M.lightW, 0.03), 4.49, 1.08, s * 0.82)).userData.part = 'LED大灯总成'
     fwd(place(L, box(0.05, 0.12, 0.14, M.lightA, 0.02), 4.49, 1.08, s * 1.1))
     fwd(place(L, cylX(0.06, 0.03, M.lightW), 4.49, 0.9, s * 0.62))
     const tl = ex(grp(L, -4.46, 0.68, s * 0.85), -1.0, 0.4, 0)
+    tl.userData.shape = 'light'
     place(tl, box(0.04, 0.14, 0.42, M.dark, 0.01))
     place(tl, box(0.03, 0.1, 0.14, M.lightR, 0.01), -0.02, 0, -s * 0.12)
     place(tl, box(0.03, 0.1, 0.12, M.lightA, 0.01), -0.02, 0, s * 0.03)
     place(tl, box(0.03, 0.1, 0.08, M.lightW, 0.01), -0.02, 0, s * 0.15)
-    for (const x of [-3.2, -1.7, 0.2, 1.6]) ex(place(L, box(0.08, 0.05, 0.02, M.lightA, 0.01), x, 1.05, s * 1.24), 0, 0.6, s * 0.4)
+    for (const x of [-3.2, -1.7, 0.2, 1.6])
+      ex(place(L, box(0.08, 0.05, 0.02, M.lightA, 0.01), x, 1.05, s * 1.24), 0, 0.6, s * 0.4)
     const wl = ex(grp(L, -3.95, 3.12, s * 0.75), -0.6, 1.2, 0)
     wl.add(rod(V3(0, -0.12, 0), V3(0, 0.22, 0), 0.02, M.steel))
     place(wl, box(0.06, 0.14, 0.2, M.lightW, 0.02), -0.03, 0.28, 0)
@@ -572,8 +869,10 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   const roof = ex(grp(L, 3.4, 3.38, 0), 0.9, 2.95, 0)
   place(roof, box(0.28, 0.13, 1.5, M.lightA, 0.05))
   place(roof, box(0.3, 0.04, 1.55, M.darker, 0.01), 0, -0.08, 0)
-  for (const z of [-0.95, 0.95]) ex(place(L, box(0.06, 0.05, 0.12, M.lightA, 0.01), 3.85, 3.24, z), 0.9, 2.85, 0)
+  for (const z of [-0.95, 0.95])
+    ex(place(L, box(0.06, 0.05, 0.12, M.lightA, 0.01), 3.85, 3.24, z), 0.9, 2.85, 0)
   const wf = ex(segFrame(4.22, 2.14, 4.1, 2.93, 0.075), 1.4, 2.6, 0)
+  wf.userData.shape = 'wiper'
   L.add(wf)
   windshieldWipers(wf, M, W)
   fwd(place(L, cyl(0.07, 0.018, 0.15, M.chrome, 16), 4.3, 0.75, -0.55, 0, 0, -PI / 2))
@@ -619,8 +918,14 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
     place(tank, cyl(0.28, 0.28, 0.04, M.dark), x, TY + RY + 0.13, 0)
     place(tank, torus(0.12, 0.015, M.red, 20), x, TY + RY + 0.2, 0, PI / 2)
   }
+  for (let x = -2.75; x <= 1.5; x += 0.67) {
+    tank.add(rod(V3(x, TY + 0.64, 0.676), V3(x, TY + RY + 0.08, 0.76), 0.019, M.steel))
+  }
+  for (const z of [-0.935, -0.62])
+    for (const y of [1.47, 2.93]) tank.add(rod(V3(-3.85, y, z), V3(-3.4, y, z * 0.51), 0.022, M.steel))
   place(tank, box(4.6, 0.03, 0.5, M.darker), -0.7, TY + RY + 0.08, 0.62)
-  for (let x = -2.9; x <= 1.5; x += 0.55) tank.add(rod(V3(x, TY + RY - 0.05, 0.82), V3(x, TY + RY + 0.45, 0.82), 0.015, M.yellow))
+  for (let x = -2.9; x <= 1.5; x += 0.55)
+    tank.add(rod(V3(x, TY + RY - 0.05, 0.82), V3(x, TY + RY + 0.45, 0.82), 0.015, M.yellow))
   tank.add(rod(V3(-2.95, TY + RY + 0.45, 0.82), V3(1.55, TY + RY + 0.45, 0.82), 0.02, M.yellow))
   tank.add(rod(V3(-2.95, TY + RY + 0.25, 0.82), V3(1.55, TY + RY + 0.25, 0.82), 0.014, M.yellow))
   for (const z of [-0.95, -0.6]) tank.add(rod(V3(-3.95, 1.2, z), V3(-3.75, TY + RY + 0.3, z), 0.02, M.steel))
@@ -633,6 +938,12 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   ex(tank, 0, 0.6, 0)
 
   const pump = ex(grp(E, -4.0, 1.28, 0.25), -1.3, -0.2, 0.5)
+  pump.userData.shape = 'pump'
+  pump.userData.part = '抽水全动订做全动轴高压水泵'
+  for (let i = 0; i < 6; i++) place(pump, box(0.027, 0.263, 0.037, M.steel), -0.175 + i * 0.067, 0, -0.203)
+  for (const x of [-0.16, 0.16]) place(pump, cylZ(0.039, 0.127, M.copper), x, 0.126, -0.244)
+  place(pump, cylX(0.162, 0.256, M.engine2), -0.332, 0, 0)
+  place(pump, cylX(0.112, 0.087, M.chrome), -0.487, 0, 0)
   place(pump, box(0.5, 0.32, 0.4, pumpBlue, 0.04))
   for (let i = 0; i < 3; i++) place(pump, cylZ(0.055, 0.3, M.chrome), -0.12 + i * 0.12, 0.04, 0.32)
   place(pump, box(0.42, 0.12, 0.12, M.steel, 0.02), 0, 0.04, 0.5)
@@ -644,10 +955,54 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   for (let i = 0; i < 9; i++) place(reel, torus(0.26, 0.04, std(0xffb020, 0.6, 0.1), 24), 0, 0, -0.4 + i * 0.1)
   place(reel, box(0.08, 0.7, 0.08, M.dark), 0.0, -0.38, 0.52)
   place(reel, box(0.08, 0.7, 0.08, M.dark), 0.0, -0.38, -0.52)
-  E.add(tube([[-2.9, 1.35, 0.35], [-3.3, 1.08, 0.45], [-3.8, 1.2, 0.45]], 0.055, M.hose))
-  E.add(tube([[-4.1, 1.45, 0.4], [-4.3, 1.7, 0.5], [-4.2, 1.9, 0.5]], 0.04, M.hose))
-  E.add(tube([[-4.2, 1.15, 0.25], [-4.35, 0.9, 0.2], [-4.4, 0.7, 0.0]], 0.045, M.steel))
-  E.add(tube([[-3.9, 1.12, 0.55], [-2.0, 1.02, 0.62], [0.5, 1.02, 0.62], [2.6, 1.0, 0.6], [3.6, 0.92, 0.62], [4.42, 0.62, 0.4]], 0.04, M.steel, 72))
+  E.add(
+    tube(
+      [
+        [-2.9, 1.35, 0.35],
+        [-3.3, 1.08, 0.45],
+        [-3.8, 1.2, 0.45],
+      ],
+      0.055,
+      M.hose,
+    ),
+  )
+  E.add(
+    tube(
+      [
+        [-4.1, 1.45, 0.4],
+        [-4.3, 1.7, 0.5],
+        [-4.2, 1.9, 0.5],
+      ],
+      0.04,
+      M.hose,
+    ),
+  )
+  E.add(
+    tube(
+      [
+        [-4.2, 1.15, 0.25],
+        [-4.35, 0.9, 0.2],
+        [-4.4, 0.7, 0.0],
+      ],
+      0.045,
+      M.steel,
+    ),
+  )
+  E.add(
+    tube(
+      [
+        [-3.9, 1.12, 0.55],
+        [-2.0, 1.02, 0.62],
+        [0.5, 1.02, 0.62],
+        [2.6, 1.0, 0.6],
+        [3.6, 0.92, 0.62],
+        [4.42, 0.62, 0.4],
+      ],
+      0.04,
+      M.steel,
+      72,
+    ),
+  )
   for (const [x, y, z] of [
     [-3.3, 1.1, 0.45],
     [1.0, 1.02, 0.62],
@@ -657,7 +1012,8 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   }
   const rbar = ex(grp(E, -4.48, 0.62, 0), -1.0, -0.2, 0)
   place(rbar, cylZ(0.045, 2.3, M.steel))
-  for (let i = 0; i < 11; i++) place(rbar, cyl(0.025, 0.012, 0.09, M.chrome, 8), -0.03, -0.06, -1.05 + i * 0.21, 0, 0, -0.5)
+  for (let i = 0; i < 11; i++)
+    place(rbar, cyl(0.025, 0.012, 0.09, M.chrome, 8), -0.03, -0.06, -1.05 + i * 0.21, 0, 0, -0.5)
   const fbar = ex(grp(E, 4.5, 0.6, 0), 2.6, -0.1, 0)
   place(fbar, cylZ(0.045, 2.1, M.steel))
   for (let i = 0; i < 7; i++) {
@@ -673,15 +1029,34 @@ export function buildWasher(opts: BuildModelOptions): BuiltVehicleModel {
   place(aux, box(0.3, 0.14, 0.3, M.red, 0.04), 0, 0.28, 0)
   place(aux, cylZ(0.1, 0.1, M.steel), -0.25, -0.05, 0)
   const bat = ex(grp(E, -0.2, 0.82, -1.0), 0, 0.3, -1.0)
+  bat.userData.shape = 'battery'
   place(bat, box(0.55, 0.3, 0.32, M.darker, 0.03))
   place(bat, box(0.56, 0.03, 0.33, M.blue), 0, 0.15, 0)
   for (const z of [-0.08, 0.08]) place(bat, cyl(0.025, 0.025, 0.05, z > 0 ? M.red : M.darker), 0.15, 0.17, z)
   ex(place(E, cyl(0.08, 0.1, 0.04, M.darker), 2.7, 3.24, -0.6), 0.9, 2.7, 0)
-  E.add(tube([[3.9, 1.1, -0.4], [2.5, 1.12, -0.38], [0.0, 1.12, -0.38], [-4.2, 1.12, -0.38]], 0.014, M.wire))
+  E.add(
+    tube(
+      [
+        [3.9, 1.1, -0.4],
+        [2.5, 1.12, -0.38],
+        [0.0, 1.12, -0.38],
+        [-4.2, 1.12, -0.38],
+      ],
+      0.014,
+      M.wire,
+    ),
+  )
 
   return finalize(root, A, {
     anchors: { [WHEELS]: A[WHEELS].children[1], [CHASSIS]: gb, [WORK]: pump, [LAMPS]: roof, [POWER]: eng },
-    labelOff: { [SHELL]: [10, -70], [POWER]: [90, -30], [WHEELS]: [60, 80], [CHASSIS]: [-120, 110], [LAMPS]: [120, -50], [WORK]: [-150, -60] },
+    labelOff: {
+      [SHELL]: [10, -70],
+      [POWER]: [90, -30],
+      [WHEELS]: [60, 80],
+      [CHASSIS]: [-120, 110],
+      [LAMPS]: [120, -50],
+      [WORK]: [-150, -60],
+    },
   })
 }
 
@@ -728,6 +1103,14 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
   place(cab, torus(0.13, 0.015, M.darker, 24), 1.42, 1.18, 0, 0, PI / 2 - 0.5)
   cab.add(rod(V3(1.42, 1.18, 0), V3(1.55, 0.98, 0), 0.015, M.darker))
 
+  for (const s of [-1, 1]) {
+    place(cab, box(0.905, 0.027, 0.029, yellow), 1.23, 0.787, s * 0.69)
+    place(cab, box(0.876, 0.045, 0.049, M.dark), 1.236, 0.561, s * 0.68)
+    place(cab, box(0.44, 0.039, 0.088, M.rim), 1.102, 0.512, s * 0.688)
+    for (let i = 0; i < 6; i++) place(cab, box(0.064, 0.015, 0.013, M.rim), 0.948 + i * 0.095, 0.665, s * 0.685)
+  }
+  place(cab, box(0.04, 0.17, 0.714, M.frame, 0.017), 1.689, 0.711)
+  for (let i = 0; i < 4; i++) place(cab, box(0.018, 0.012, 0.656, M.steel), 1.715, 0.655 + i * 0.035)
   const body = ex(grp(A[SHELL]), -0.25, 0.2, 0)
   place(body, box(2.33, 1.5, W, M.paint, 0.06), -0.385, 1.31, 0)
   const panel = std(0xffffff, 0.45, 0.15, { map: sweeperPanel(opts.code, opts.subtitle) })
@@ -751,6 +1134,8 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
 
   A[POWER].userData.dir = V3(0, 0.15, 0)
   const motor = ex(grp(A[POWER], RX + 0.1, 0.32, 0.16), 0.0, 0.35, 0.75)
+  motor.userData.part = '主刷电机'
+  motor.userData.shape = 'motor'
   place(motor, cylZ(0.11, 0.26, M.steel))
   for (let i = 0; i < 5; i++) place(motor, cylZ(0.115, 0.012, M.darker), 0, 0, -0.1 + i * 0.05)
   place(motor, box(0.18, 0.16, 0.12, M.engine2, 0.02), 0, 0, -0.18)
@@ -761,7 +1146,8 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
   place(A[POWER], cylX(0.06, 0.18, M.engine2), 0.35, 0.6, -0.12).userData.ex = V3(0.3, 0.5, -0.4)
 
   for (const s of [-1, 1]) {
-    for (const x of [FX, RX]) ex(place(A[WHEELS], wheel(R, TW, M, { lugs: 4, spokes: 6 }), x, R, s * 0.6), 0, 0, s * 0.62)
+    for (const x of [FX, RX])
+      ex(place(A[WHEELS], wheel(R, TW, M, { lugs: 4, spokes: 6 }), x, R, s * 0.6), 0, 0, s * 0.62)
   }
 
   const C = A[CHASSIS]
@@ -781,8 +1167,10 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
   const L = A[LAMPS]
   const arrow = glow(0xffb11a, 1.6, { emissiveMap: arrowTexture(), map: arrowTexture() })
   for (const s of [-1, 1]) {
-    ex(place(L, box(0.04, 0.1, 0.16, M.lightW, 0.02), 1.69, 0.74, s * 0.45), 1.0, 0.3, 0)
-    ex(place(L, box(0.04, 0.07, 0.07, M.lightA, 0.015), 1.69, 0.74, s * 0.6), 1.0, 0.3, 0)
+    ex(place(L, box(0.04, 0.1, 0.16, M.lightW, 0.02), 1.69, 0.74, s * 0.45), 1.0, 0.3, 0).userData.part =
+      '大灯LED'
+    ex(place(L, box(0.04, 0.07, 0.07, M.lightA, 0.015), 1.69, 0.74, s * 0.6), 1.0, 0.3, 0).userData.part =
+      '转向灯LED'
     const ab = ex(grp(L, -1.57, 1.9, s * 0.3), -0.7, 0.6, 0)
     place(ab, box(0.08, 0.2, 0.42, M.darker, 0.02))
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.17), arrow)
@@ -794,6 +1182,8 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
   place(beacon, cyl(0.08, 0.09, 0.04, M.darker))
   place(beacon, sphere(0.075, M.lightA, 16), 0, 0.05, 0)
   const wf = ex(segFrame(1.71, 0.9, 1.67, 1.84, 0.02), 0.9, 0.35, 0)
+  wf.userData.part = '雨刷'
+  wf.userData.shape = 'wiper'
   L.add(wf)
   windshieldWipers(wf, M, W, 1)
 
@@ -803,6 +1193,8 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
   const bristleMat = std(0xe9b23a, 0.7, 0.05)
   for (const s of [-1, 1]) {
     const arm = ex(grp(E), 0.85, 0, s * 0.25)
+    arm.userData.shape = 'brush'
+    arm.userData.part = '中边刷'
     arm.add(rod(V3(1.25, 0.4, s * 0.3), V3(1.6, 0.2, s * 0.52), 0.02, M.dark))
     const br = grp(arm, 1.62, 0.07, s * 0.53)
     place(br, cyl(0.07, 0.07, 0.08, M.darker), 0, 0.08, 0)
@@ -826,6 +1218,8 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
     brushes.push(br)
   }
   const roller = ex(grp(E, 0.1, 0.17, 0), 0, -0.05, 0)
+  roller.userData.shape = 'roller'
+  roller.userData.part = '主动滚刷'
   place(roller, cylZ(0.07, 0.95, M.darker))
   {
     const N = 96
@@ -854,16 +1248,51 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
   const fan = ex(grp(E, 0.3, 0.95, 0.2), 0.3, 0.5, 0.4)
   place(fan, cylZ(0.2, 0.14, M.engine2))
   place(fan, cylZ(0.08, 0.2, M.darker))
-  E.add(tube([[0.1, 0.26, -0.2], [0.05, 0.6, -0.25], [-0.3, 1.1, -0.2], [-0.5, 1.4, -0.1]], 0.07, M.hose))
+  E.add(
+    tube(
+      [
+        [0.1, 0.26, -0.2],
+        [0.05, 0.6, -0.25],
+        [-0.3, 1.1, -0.2],
+        [-0.5, 1.4, -0.1],
+      ],
+      0.07,
+      M.hose,
+    ),
+  )
   const bat = ex(grp(E, -0.75, 0.5, 0), -0.1, -0.15, -0.6)
+  bat.userData.shape = 'battery'
   place(bat, box(0.95, 0.16, 0.66, M.blue, 0.03))
   for (let i = 0; i < 6; i++) place(bat, box(0.12, 0.02, 0.6, M.darker), -0.38 + i * 0.152, 0.09, 0)
   ex(place(E, box(0.2, 0.14, 0.1, M.darker, 0.02), 0.6, 0.6, 0.35), 0.3, 0.2, 0.5)
-  E.add(tube([[0.6, 0.6, 0.3], [0.0, 0.52, 0.3], [-0.5, 0.52, 0.2]], 0.012, M.wire))
+  E.add(
+    tube(
+      [
+        [0.6, 0.6, 0.3],
+        [0.0, 0.52, 0.3],
+        [-0.5, 0.52, 0.2],
+      ],
+      0.012,
+      M.wire,
+    ),
+  )
 
   return finalize(root, A, {
-    anchors: { [WHEELS]: A[WHEELS].children[1], [CHASSIS]: C.children[0], [WORK]: hopper, [LAMPS]: beacon, [POWER]: motor },
-    labelOff: { [SHELL]: [0, -60], [POWER]: [80, 70], [WHEELS]: [80, 60], [CHASSIS]: [-150, 90], [LAMPS]: [120, -40], [WORK]: [-160, -50] },
+    anchors: {
+      [WHEELS]: A[WHEELS].children[1],
+      [CHASSIS]: C.children[0],
+      [WORK]: hopper,
+      [LAMPS]: beacon,
+      [POWER]: motor,
+    },
+    labelOff: {
+      [SHELL]: [0, -60],
+      [POWER]: [80, 70],
+      [WHEELS]: [80, 60],
+      [CHASSIS]: [-150, 90],
+      [LAMPS]: [120, -40],
+      [WORK]: [-160, -50],
+    },
     spinners: brushes,
   })
 }
@@ -872,8 +1301,8 @@ export function buildSweeper(opts: BuildModelOptions): BuiltVehicleModel {
 // 4. 电动三轮保洁/清运车（覆盖 196 辆双桶/四桶/自卸/清运三轮车）
 // =====================================================================
 export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
-  const M = baseMaterials({ paint: 0x1e6b58, paint2: 0xf0f4f8, stripe: 0xf5b301, rim: 0xc8d0da })
-  const binGreen = std(0x287d4f, 0.45, 0.2)
+  const M = baseMaterials({ paint: 0x0c625e, paint2: 0xf0f4f8, stripe: 0xf5b301, rim: 0xc8d0da })
+
   const { root, A } = makeAsm()
   const R = 0.23
   const TW = 0.11
@@ -886,7 +1315,16 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
   place(frontShell, box(0.45, 0.46, 0.52, M.paint, 0.05), 0.72, 0.65, 0)
   place(frontShell, fender(R + 0.04, 0.02, TW + 0.04, 0.2, PI - 0.1, M.paint), FX, R, 0)
   // 简易遮雨车篷 + 挡风玻璃
-  place(frontShell, box(0.03, 0.68, 0.74, M.glass), 0.85, 1.25, 0, 0, 0, 0.15)
+  place(
+    frontShell,
+    box(0.012, 0.68, 0.74, std(0x557386, 0.12, 0.36, { transparent: true, opacity: 0.48, depthWrite: false })),
+    0.85,
+    1.25,
+    0,
+    0,
+    0,
+    0.15,
+  )
   place(frontShell, box(0.75, 0.05, 0.82, M.paint2, 0.02), 0.52, 1.6, 0)
   for (const s of [-1, 1]) {
     frontShell.add(rod(V3(0.82, 0.88, s * 0.36), V3(0.78, 1.58, s * 0.36), 0.015, M.darker))
@@ -896,13 +1334,21 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
   place(frontShell, box(0.32, 0.1, 0.38, M.darker, 0.03), 0.32, 0.78, 0) // 坐垫
   place(frontShell, box(0.08, 0.28, 0.36, M.darker, 0.02), 0.18, 0.96, 0)
 
+  trikeTrim(frontShell, M, opts.code)
   const cargo = ex(grp(A[SHELL]), -0.45, 0.22, 0)
-  const isDump = opts.variant === 'dump' || opts.variant === 'cargo'
+  const isDump = opts.variant === 'dump' || opts.variant === 'cargo' || opts.variant === 'tank'
   const bedLen = 1.26
   const bedW = 0.96
+  bedTrim(cargo, M, -0.62, 0.49, 0.507, bedLen, isDump ? 0.42 : 0.28)
   place(cargo, box(bedLen, 0.05, bedW, M.paint, 0.01), -0.62, 0.48, 0)
   for (const s of [-1, 1]) {
-    place(cargo, box(bedLen, isDump ? 0.42 : 0.28, 0.04, M.paint, 0.01), -0.62, isDump ? 0.7 : 0.63, s * (bedW / 2))
+    place(
+      cargo,
+      box(bedLen, isDump ? 0.42 : 0.28, 0.04, M.paint, 0.01),
+      -0.62,
+      isDump ? 0.7 : 0.63,
+      s * (bedW / 2),
+    )
     place(cargo, fender(R + 0.04, 0.025, TW + 0.05, 0.15, PI - 0.15, M.darker), RX, R, s * 0.44)
   }
   place(cargo, box(0.04, isDump ? 0.42 : 0.28, bedW, M.paint, 0.01), -1.24, isDump ? 0.7 : 0.63, 0)
@@ -914,6 +1360,7 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
   // 动力与电驱
   A[POWER].userData.dir = V3(0, -0.15, 0.65)
   const motor = ex(grp(A[POWER], RX + 0.15, R + 0.04, 0), 0, 0.2, 0.45)
+  motor.userData.shape = 'motor'
   place(motor, cylZ(0.085, 0.22, M.steel))
   for (let i = 0; i < 4; i++) place(motor, cylZ(0.09, 0.01, M.darker), 0, 0, -0.07 + i * 0.045)
 
@@ -940,6 +1387,7 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
   // 灯具与雨刮
   const L = A[LAMPS]
   const hl = ex(grp(L, 0.94, 0.78, 0), 0.85, 0.25, 0)
+  hl.userData.shape = 'light'
   place(hl, cylX(0.075, 0.06, M.darker))
   place(hl, cylX(0.065, 0.02, M.lightW), 0.03, 0, 0)
   for (const s of [-1, 1]) {
@@ -947,6 +1395,7 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
     ex(place(L, box(0.03, 0.07, 0.14, M.lightR, 0.01), -1.26, 0.46, s * 0.34), -0.6, 0.15, 0)
   }
   const wf = ex(segFrame(0.84, 0.95, 0.8, 1.52, 0.02), 0.65, 0.45, 0)
+  wf.userData.shape = 'wiper'
   L.add(wf)
   windshieldWipers(wf, M, 0.65, 1)
 
@@ -954,10 +1403,21 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
   const E = A[WORK]
   E.userData.dir = V3(-0.15, 0.6, 0)
   const bat = ex(grp(E, 0.32, 0.54, 0), 0, 0.3, -0.55)
+  bat.userData.shape = 'battery'
   place(bat, box(0.38, 0.18, 0.34, M.blue, 0.02))
   place(bat, box(0.39, 0.02, 0.35, M.darker), 0, 0.1, 0)
   ex(place(E, box(0.14, 0.08, 0.1, M.steel, 0.01), 0.55, 0.56, 0.18), 0.2, 0.2, 0.4)
-  E.add(tube([[0.55, 0.56, 0.15], [0.25, 0.5, 0.1], [-0.45, 0.4, 0.05]], 0.01, M.wire))
+  E.add(
+    tube(
+      [
+        [0.55, 0.56, 0.15],
+        [0.25, 0.5, 0.1],
+        [-0.45, 0.4, 0.05],
+      ],
+      0.01,
+      M.wire,
+    ),
+  )
 
   if (!isDump) {
     const binGroup = ex(grp(E), -0.2, 0.45, 0)
@@ -965,15 +1425,27 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
     for (const bx of cols) {
       for (const s of [-1, 1]) {
         const bz = s * 0.22
-        place(binGroup, box(0.42, 0.58, 0.38, binGreen, 0.03), bx, 0.8, bz)
-        place(binGroup, box(0.44, 0.05, 0.4, M.darker, 0.01), bx, 1.11, bz)
+        bin(binGroup, M, bx, 0.798, bz, 0.425, 0.388)
       }
     }
   }
 
   return finalize(root, A, {
-    anchors: { [WHEELS]: A[WHEELS].children[1], [CHASSIS]: C.children[0], [WORK]: bat, [LAMPS]: hl, [POWER]: motor },
-    labelOff: { [SHELL]: [0, -55], [POWER]: [70, 50], [WHEELS]: [70, 65], [CHASSIS]: [-120, 75], [LAMPS]: [105, -30], [WORK]: [-130, -45] },
+    anchors: {
+      [WHEELS]: A[WHEELS].children[1],
+      [CHASSIS]: C.children[0],
+      [WORK]: bat,
+      [LAMPS]: hl,
+      [POWER]: motor,
+    },
+    labelOff: {
+      [SHELL]: [0, -55],
+      [POWER]: [70, 50],
+      [WHEELS]: [70, 65],
+      [CHASSIS]: [-120, 75],
+      [LAMPS]: [105, -30],
+      [WORK]: [-130, -45],
+    },
   })
 }
 
@@ -982,11 +1454,11 @@ export function buildTricycle(opts: BuildModelOptions): BuiltVehicleModel {
 // =====================================================================
 export function buildFourWheelBin(opts: BuildModelOptions): BuiltVehicleModel {
   const M = baseMaterials({
-    paint: opts.variant === 'patrol' ? 0x1d4ea8 : 0x2569b8,
+    paint: opts.variant === 'patrol' ? 0xe3e9ed : 0xe3e9ed,
     paint2: 0xf0f4f8,
     stripe: 0x16b8c4,
   })
-  const binMat = std(0x287d4f, 0.45, 0.2)
+
   const { root, A } = makeAsm()
   const R = 0.26
   const TW = 0.14
@@ -996,17 +1468,47 @@ export function buildFourWheelBin(opts: BuildModelOptions): BuiltVehicleModel {
 
   A[SHELL].userData.dir = V3(0, 1.65, 0)
   const cab = ex(grp(A[SHELL]), 0.5, 0.2, 0)
-  cab.add(extrudeProfile([[0.82, 0.48], [1.74, 0.48], [1.76, 1.05], [1.56, 1.72], [0.88, 1.72], [0.82, 1.6]], W, M.paint, 0.04))
-  const ws = segFrame(1.76, 1.08, 1.56, 1.7, 0.04)
+  cab.add(
+    extrudeProfile(
+      [
+        [0.82, 0.48],
+        [1.74, 0.48],
+        [1.76, 1.05],
+        [1.56, 1.72],
+        [0.88, 1.72],
+        [0.82, 1.6],
+      ],
+      W,
+      M.paint,
+      0.04,
+    ),
+  )
+  const ws = segFrame(1.76, 1.08, 1.56, 1.7, 0.055)
   cab.add(ws)
-  place(ws, box(0.01, ws.userData.len as number, W * 0.88, M.glass))
+  place(ws, box(0.022, (ws.userData.len as number) + 0.045, W * 0.956, M.darker, 0.01))
+  place(ws, box(0.01, ws.userData.len as number, W * 0.91, M.glass), 0.016)
+  electricCab(cab, A[LAMPS], M, opts.code)
   for (const s of [-1, 1]) {
     const zz = s * (W / 2 + 0.004)
-    place(cab, flatShape([[0.96, 1.08], [1.66, 1.08], [1.5, 1.64], [0.96, 1.64]], M.glass), 0, 0, zz + s * 0.002)
+    place(
+      cab,
+      flatShape(
+        [
+          [0.96, 1.08],
+          [1.66, 1.08],
+          [1.5, 1.64],
+          [0.96, 1.64],
+        ],
+        M.glass,
+      ),
+      0,
+      0,
+      zz + s * 0.002,
+    )
     mirror(cab, M, V3(1.58, 1.28, s * 0.68), V3(1.68, 1.32, s * 0.85), [0.035, 0.18, 0.1])
     place(cab, fender(R + 0.05, 0.025, TW + 0.06, 0.15, PI - 0.15, M.dark), FX, R, s * 0.58)
   }
-  place(cab, plate(opts.code, M, '#1b4fd1', '#ffffff'), 1.78, 0.58, 0, 0, PI / 2)
+  place(cab, plate(opts.code, M, '#1b4fd1', '#ffffff'), 1.857, 0.533, 0, 0, PI / 2)
 
   const body = ex(grp(A[SHELL]), -0.4, 0.2, 0)
   if (opts.variant === 'patrol') {
@@ -1018,6 +1520,7 @@ export function buildFourWheelBin(opts: BuildModelOptions): BuiltVehicleModel {
       place(body, box(0.4, 0.1, 0.35, M.darker, 0.02), -0.35, 0.95, s * 0.25)
     }
   } else {
+    bedTrim(body, M, -0.42, 0.54, 0.716, 2.15, 0.33)
     place(body, box(2.15, 0.06, W, M.paint, 0.01), -0.42, 0.52, 0)
     for (const s of [-1, 1]) {
       place(body, box(2.15, 0.32, 0.04, M.steel, 0.01), -0.42, 0.71, s * (W / 2))
@@ -1030,12 +1533,14 @@ export function buildFourWheelBin(opts: BuildModelOptions): BuiltVehicleModel {
   // 驱动电机
   A[POWER].userData.dir = V3(0, -0.2, 0.7)
   const motor = ex(grp(A[POWER], RX + 0.25, R + 0.04, 0), 0, 0.2, 0.55)
+  motor.userData.shape = 'motor'
   place(motor, cylZ(0.1, 0.26, M.steel))
   for (let i = 0; i < 4; i++) place(motor, cylZ(0.105, 0.012, M.darker), 0, 0, -0.09 + i * 0.06)
 
   // 四轮
   for (const s of [-1, 1]) {
-    for (const x of [FX, RX]) ex(place(A[WHEELS], wheel(R, TW, M, { lugs: 4, spokes: 6 }), x, R, s * 0.6), 0, 0, s * 0.65)
+    for (const x of [FX, RX])
+      ex(place(A[WHEELS], wheel(R, TW, M, { lugs: 4, spokes: 6 }), x, R, s * 0.6), 0, 0, s * 0.65)
   }
 
   // 底盘
@@ -1059,8 +1564,17 @@ export function buildFourWheelBin(opts: BuildModelOptions): BuiltVehicleModel {
     ex(place(L, box(0.03, 0.09, 0.16, M.lightR, 0.01), -1.52, 0.46, s * 0.5), -0.8, 0.2, 0)
   }
   const roof = ex(grp(L, 1.18, 1.8, 0), 0.4, 1.65, 0)
-  place(roof, box(0.16, 0.08, 0.72, opts.variant === 'patrol' ? M.lightR : M.lightA, 0.03))
-  const wf = ex(segFrame(1.76, 1.08, 1.56, 1.7, 0.05), 0.85, 1.5, 0)
+  place(roof, box(0.178, 0.035, 0.759, M.dark, 0.015), 0, 0.022)
+  for (const s of [-1, 1])
+    place(
+      roof,
+      box(0.147, 0.046, 0.287, opts.variant === 'patrol' ? M.lightR : M.orange, 0.017),
+      0,
+      0.058,
+      s * 0.209,
+    )
+  const wf = ex(segFrame(1.76, 1.08, 1.56, 1.7, 0.082), 0.85, 1.5, 0)
+  wf.userData.shape = 'wiper'
   L.add(wf)
   windshieldWipers(wf, M, W, 1)
 
@@ -1068,23 +1582,46 @@ export function buildFourWheelBin(opts: BuildModelOptions): BuiltVehicleModel {
   const E = A[WORK]
   E.userData.dir = V3(-0.15, 0.65, 0)
   const bat = ex(grp(E, 0.25, 0.38, 0), 0, -0.15, -0.65)
+  bat.userData.shape = 'battery'
   place(bat, box(0.82, 0.18, 0.62, M.blue, 0.03))
   for (let i = 0; i < 4; i++) place(bat, box(0.16, 0.02, 0.56, M.darker), -0.28 + i * 0.19, 0.1, 0)
-  E.add(tube([[0.6, 0.42, 0.1], [-0.1, 0.42, 0.1], [-0.8, 0.36, 0.05]], 0.012, M.wire))
+  E.add(
+    tube(
+      [
+        [0.6, 0.42, 0.1],
+        [-0.1, 0.42, 0.1],
+        [-0.8, 0.36, 0.05],
+      ],
+      0.012,
+      M.wire,
+    ),
+  )
 
-  if (opts.variant !== 'patrol' && opts.variant !== 'dump') {
+  if (opts.variant === 'eight_bin' || opts.variant === 'six_bin') {
     const bins = ex(grp(E), -0.25, 0.5, 0)
-    for (const bx of [0.35, -0.15, -0.65, -1.15]) {
+    for (const bx of opts.variant === 'six_bin' ? [0.15, -0.42, -0.99] : [0.35, -0.15, -0.65, -1.15]) {
       for (const s of [-1, 1]) {
-        place(bins, box(0.4, 0.56, 0.42, binMat, 0.03), bx, 0.84, s * 0.34)
-        place(bins, box(0.42, 0.05, 0.44, M.darker, 0.01), bx, 1.14, s * 0.34)
+        bin(bins, M, bx, 0.843, s * 0.317, 0.443, 0.557)
       }
     }
   }
 
   return finalize(root, A, {
-    anchors: { [WHEELS]: A[WHEELS].children[1], [CHASSIS]: C.children[0], [WORK]: bat, [LAMPS]: roof, [POWER]: motor },
-    labelOff: { [SHELL]: [0, -60], [POWER]: [80, 55], [WHEELS]: [70, 65], [CHASSIS]: [-130, 80], [LAMPS]: [110, -40], [WORK]: [-140, -45] },
+    anchors: {
+      [WHEELS]: A[WHEELS].children[1],
+      [CHASSIS]: C.children[0],
+      [WORK]: bat,
+      [LAMPS]: roof,
+      [POWER]: motor,
+    },
+    labelOff: {
+      [SHELL]: [0, -60],
+      [POWER]: [80, 55],
+      [WHEELS]: [70, 65],
+      [CHASSIS]: [-130, 80],
+      [LAMPS]: [110, -40],
+      [WORK]: [-140, -45],
+    },
   })
 }
 
@@ -1107,7 +1644,8 @@ export function buildTwoWheel(opts: BuildModelOptions): BuiltVehicleModel {
   place(body, box(0.68, 0.12, 0.28, M.darker, 0.04), -0.34, 0.68, 0) // 坐垫
   place(body, box(0.45, 0.24, 0.26, M.paint, 0.05), -0.36, 0.52, 0)
   place(body, box(0.32, 0.24, 0.3, M.dark, 0.04), -0.78, 0.78, 0) // 尾箱
-  for (const s of [-1, 1]) mirror(body, M, V3(0.42, 0.95, s * 0.18), V3(0.45, 1.06, s * 0.26), [0.02, 0.09, 0.07])
+  for (const s of [-1, 1])
+    mirror(body, M, V3(0.42, 0.95, s * 0.18), V3(0.45, 1.06, s * 0.26), [0.02, 0.09, 0.07])
   const pl = plate(opts.code, M, isMoto ? '#f5c518' : '#1b4fd1', isMoto ? '#111' : '#fff')
   pl.scale.set(0.45, 0.55, 1)
   place(body, pl, -0.82, 0.48, 0, 0, -PI / 2)
@@ -1133,6 +1671,7 @@ export function buildTwoWheel(opts: BuildModelOptions): BuiltVehicleModel {
   // 灯光
   const L = A[LAMPS]
   const hl = ex(grp(L, 0.62, 0.78, 0), 0.5, 0.2, 0)
+  hl.userData.shape = 'light'
   place(hl, cylX(0.065, 0.05, M.darker))
   place(hl, cylX(0.055, 0.02, M.lightW), 0.025, 0, 0)
   ex(place(L, box(0.03, 0.06, 0.12, M.lightR, 0.01), -0.68, 0.64, 0), -0.45, 0.15, 0)
@@ -1141,12 +1680,35 @@ export function buildTwoWheel(opts: BuildModelOptions): BuiltVehicleModel {
   const E = A[WORK]
   E.userData.dir = V3(0, 0.45, -0.45)
   const bat = ex(grp(E, 0.0, 0.36, 0), 0, 0.2, -0.4)
+  bat.userData.shape = 'battery'
   place(bat, box(0.32, 0.16, 0.2, M.blue, 0.02))
-  E.add(tube([[0.15, 0.4, 0], [-0.45, 0.32, 0]], 0.01, M.wire))
+  E.add(
+    tube(
+      [
+        [0.15, 0.4, 0],
+        [-0.45, 0.32, 0],
+      ],
+      0.01,
+      M.wire,
+    ),
+  )
 
   return finalize(root, A, {
-    anchors: { [WHEELS]: A[WHEELS].children[0], [CHASSIS]: C.children[0], [WORK]: bat, [LAMPS]: hl, [POWER]: pwr },
-    labelOff: { [SHELL]: [0, -50], [POWER]: [65, 50], [WHEELS]: [65, 60], [CHASSIS]: [-110, 70], [LAMPS]: [95, -30], [WORK]: [-110, -40] },
+    anchors: {
+      [WHEELS]: A[WHEELS].children[0],
+      [CHASSIS]: C.children[0],
+      [WORK]: bat,
+      [LAMPS]: hl,
+      [POWER]: pwr,
+    },
+    labelOff: {
+      [SHELL]: [0, -50],
+      [POWER]: [65, 50],
+      [WHEELS]: [65, 60],
+      [CHASSIS]: [-110, 70],
+      [LAMPS]: [95, -30],
+      [WORK]: [-110, -40],
+    },
   })
 }
 
@@ -1156,39 +1718,86 @@ export function buildTwoWheel(opts: BuildModelOptions): BuiltVehicleModel {
 export function buildSedanVan(opts: BuildModelOptions): BuiltVehicleModel {
   const isVan = opts.variant === 'van' || opts.variant === 'bus'
   const isMini = opts.variant === 'mini'
-  const M = baseMaterials({ paint: isMini ? 0x5ca4e6 : 0xe9eef5, stripe: 0x2569b8 })
+  const M = baseMaterials({ paint: isMini ? 0x5ca4e6 : 0xe9eef5, stripe: 0xe3e9ed })
   const { root, A } = makeAsm()
   const R = 0.29
   const TW = 0.17
   const W = isMini ? 1.46 : 1.72
-  const FX = isMini ? 0.95 : 1.32
-  const RX = isMini ? -0.95 : -1.25
+  const FX = isMini ? 0.95 : opts.variant === 'bus' ? 2.1 : 1.32
+  const RX = isMini ? -0.95 : opts.variant === 'bus' ? -2.1 : -1.25
 
   A[SHELL].userData.dir = V3(0, 1.5, 0)
   const body = ex(grp(A[SHELL]), 0, 0.35, 0)
   const profile: [number, number][] = isVan
-    ? [[RX - 0.65, 0.35], [FX + 0.65, 0.35], [FX + 0.7, 0.95], [FX + 0.45, 1.78], [RX - 0.6, 1.78], [RX - 0.68, 0.95]]
+    ? [
+        [RX - 0.65, 0.35],
+        [FX + 0.65, 0.35],
+        [FX + 0.7, 0.95],
+        [FX + 0.45, 1.78],
+        [RX - 0.6, 1.78],
+        [RX - 0.68, 0.95],
+      ]
     : isMini
-      ? [[RX - 0.45, 0.35], [FX + 0.45, 0.35], [FX + 0.5, 0.85], [FX + 0.25, 1.48], [RX - 0.35, 1.48], [RX - 0.48, 0.85]]
-      : [[RX - 0.7, 0.35], [FX + 0.75, 0.35], [FX + 0.78, 0.82], [FX + 0.25, 0.94], [-0.15, 1.42], [RX - 0.2, 1.42], [RX - 0.65, 0.94]]
+      ? [
+          [RX - 0.45, 0.35],
+          [FX + 0.45, 0.35],
+          [FX + 0.5, 0.85],
+          [FX + 0.25, 1.48],
+          [RX - 0.35, 1.48],
+          [RX - 0.48, 0.85],
+        ]
+      : [
+          [RX - 0.7, 0.35],
+          [FX + 0.75, 0.35],
+          [FX + 0.78, 0.82],
+          [FX + 0.25, 0.94],
+          [-0.15, 1.42],
+          [RX - 0.2, 1.42],
+          [RX - 0.65, 0.94],
+        ]
   body.add(extrudeProfile(profile, W, M.paint, 0.05))
-  const ws = segFrame(FX + 0.35, 0.92, FX + 0.1, 1.4, 0.04)
+  const ws = isVan
+    ? segFrame(FX + 0.69, 1, FX + 0.48, 1.715, 0.055)
+    : isMini
+      ? segFrame(FX + 0.49, 0.878, FX + 0.27, 1.43, 0.055)
+      : segFrame(FX + 0.24, 0.958, -0.12, 1.4, 0.056)
   body.add(ws)
   place(ws, box(0.01, ws.userData.len as number, W * 0.84, M.glass))
   for (const s of [-1, 1]) {
-    place(body, box(1.2, 0.42, 0.01, M.glass), 0.1, 1.16, s * (W / 2 + 0.004))
-    mirror(body, M, V3(FX * 0.65, 1.0, s * (W / 2)), V3(FX * 0.65, 1.04, s * (W / 2 + 0.14)), [0.04, 0.12, 0.16])
+    if (isVan) {
+      const count = opts.variant === 'bus' ? 6 : 3
+      const step = (FX - RX + 0.52) / count
+      for (let i = 0; i < count; i++) {
+        place(
+          body,
+          box(step - 0.06, 0.58, 0.02, M.darker, 0.01),
+          RX - 0.26 + step * (i + 0.5),
+          1.32,
+          s * (W / 2 + 0.01),
+        )
+      }
+      place(body, box(FX - RX + 1, 0.09, 0.018, M.stripe), 0, 0.84, s * (W / 2 + 0.01))
+    } else place(body, box(1.2, 0.42, 0.01, M.glass), 0.1, 1.16, s * (W / 2 + 0.004))
+    mirror(
+      body,
+      M,
+      V3(FX * 0.65, 1.0, s * (W / 2)),
+      V3(FX * 0.65, 1.04, s * (W / 2 + 0.14)),
+      [0.04, 0.12, 0.16],
+    )
   }
   place(body, plate(opts.code, M, '#1b4fd1', '#ffffff'), FX + 0.62, 0.48, 0, 0, PI / 2)
   place(body, plate(opts.code, M, '#1b4fd1', '#ffffff'), RX - 0.66, 0.54, 0, 0, -PI / 2)
 
   A[POWER].userData.dir = V3(1.1, 0.4, 0)
   const eng = grp(A[POWER], FX * 0.85, 0.66, 0)
+  eng.userData.shape = 'engine'
   engineBlock(eng, M, 0.65)
   radiator(A[POWER], M, FX + 0.32, 0.66, 0.34, 0.6)
 
   for (const s of [-1, 1]) {
-    for (const x of [FX, RX]) ex(place(A[WHEELS], wheel(R, TW, M, { lugs: 5, spokes: 8 }), x, R, s * (W / 2 - 0.06)), 0, 0, s * 0.75)
+    for (const x of [FX, RX])
+      ex(place(A[WHEELS], wheel(R, TW, M, { lugs: 5, spokes: 8 }), x, R, s * (W / 2 - 0.06)), 0, 0, s * 0.75)
   }
 
   const C = A[CHASSIS]
@@ -1207,18 +1816,43 @@ export function buildSedanVan(opts: BuildModelOptions): BuiltVehicleModel {
     ex(place(L, box(0.04, 0.1, 0.2, M.lightR, 0.02), RX - 0.62, 0.74, s * (W * 0.36)), -0.9, 0.25, 0)
   }
   const wf = ex(segFrame(FX + 0.35, 0.92, FX + 0.1, 1.4, 0.055), 0.8, 1.1, 0)
+  wf.userData.shape = 'wiper'
   L.add(wf)
   windshieldWipers(wf, M, W)
 
   const E = A[WORK]
   E.userData.dir = V3(0, 0.4, -0.6)
   const bat = ex(grp(E, FX * 0.55, 0.72, -0.42), 0, 0.3, -0.5)
+  bat.userData.shape = 'battery'
   place(bat, box(0.28, 0.18, 0.18, M.darker, 0.02))
   place(bat, box(0.29, 0.02, 0.19, M.blue), 0, 0.09, 0)
-  E.add(tube([[FX * 0.55, 0.7, -0.4], [0, 0.42, -0.3], [RX, 0.42, -0.3]], 0.01, M.wire))
+  E.add(
+    tube(
+      [
+        [FX * 0.55, 0.7, -0.4],
+        [0, 0.42, -0.3],
+        [RX, 0.42, -0.3],
+      ],
+      0.01,
+      M.wire,
+    ),
+  )
 
   return finalize(root, A, {
-    anchors: { [WHEELS]: A[WHEELS].children[0], [CHASSIS]: C.children[0], [WORK]: bat, [LAMPS]: L.children[0], [POWER]: eng },
-    labelOff: { [SHELL]: [0, -55], [POWER]: [80, -40], [WHEELS]: [70, 65], [CHASSIS]: [-120, 80], [LAMPS]: [110, -35], [WORK]: [-130, -45] },
+    anchors: {
+      [WHEELS]: A[WHEELS].children[0],
+      [CHASSIS]: C.children[0],
+      [WORK]: bat,
+      [LAMPS]: L.children[0],
+      [POWER]: eng,
+    },
+    labelOff: {
+      [SHELL]: [0, -55],
+      [POWER]: [80, -40],
+      [WHEELS]: [70, 65],
+      [CHASSIS]: [-120, 80],
+      [LAMPS]: [110, -35],
+      [WORK]: [-130, -45],
+    },
   })
 }

@@ -1,14 +1,13 @@
+import { samples } from './three/assembly'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
-import type { PanoramaResponse, RepairOrder, VehicleLifecycleResponse } from '../../api/types'
+import type { PanoramaResponse, VehicleLifecycleResponse } from '../../api/types'
 import { ToastStack, type ToastMsg } from '../../components/ui/Toast'
 import { useApi } from '../../hooks/useApi'
-import { HistoryPanels } from './HistoryPanels'
+import { VehicleWorkspace } from './VehicleWorkspace'
 import { LifecycleCards } from './LifecycleCards'
-import { assembliesOfOrder, computeAssemblyHeat, flattenPanoramaVehicles } from './model'
-import type { AssemblyName } from './three/classify'
-import { VehicleStage3D } from './VehicleStage3D'
+import { flattenPanoramaVehicles } from './model'
 import { VehicleSwitcher } from './VehicleSwitcher'
 
 export function VehiclePage() {
@@ -47,8 +46,8 @@ export function VehiclePage() {
     [activeVehicleId],
   )
 
-  const [selectedAssembly, setSelectedAssembly] = useState<AssemblyName | null>(null)
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
+  const [run, setRun] = useState(0)
+  const sample = sp.get('showcase') === '1' && samples.some((s) => s.code === activeVehicleId)
   const [toasts, setToasts] = useState<ToastMsg[]>([])
 
   const toast = useCallback((tone: ToastMsg['tone'], text: string) => {
@@ -59,31 +58,13 @@ export function VehiclePage() {
 
   const handleSelectVehicle = useCallback(
     (vehicleId: string) => {
-      setSelectedAssembly(null)
-      setSelectedOrderId(null)
       setSp({ vehicle_id: vehicleId }, { replace: false })
     },
     [setSp],
   )
 
-  const data = lifecycleState.data
-  const assemblyHeat = useMemo(() => (data ? computeAssemblyHeat(data) : null), [data])
-
-  const orderHighlightAssemblies = useMemo(() => {
-    if (!data || !selectedOrderId) return []
-    const order = data.repair_timeline.find((o) => o.id === selectedOrderId)
-    return order ? assembliesOfOrder(order) : []
-  }, [data, selectedOrderId])
-
-  const handleSelectAssembly = useCallback((asm: AssemblyName | null) => {
-    setSelectedOrderId(null)
-    setSelectedAssembly(asm)
-  }, [])
-
-  const handleSelectOrder = useCallback((ro: RepairOrder) => {
-    setSelectedAssembly(null)
-    setSelectedOrderId((prev) => (prev === ro.id ? null : ro.id))
-  }, [])
+  const data = lifecycleState.data?.vehicle.vehicle_id === activeVehicleId ? lifecycleState.data : null
+  const error = lifecycleState.error || (!activeVehicleId && panoramaState.error)
 
   return (
     <div>
@@ -99,58 +80,59 @@ export function VehiclePage() {
         }}
       />
 
+      <nav className="vh-samples" aria-label="拆解样例">
+        <strong>拆解演示</strong>
+        {samples
+          .filter((s) => fleetList.some((v) => v.vehicleId === s.code))
+          .map((s) => (
+            <button
+              key={s.code}
+              aria-pressed={sample && s.code === activeVehicleId}
+              onClick={() => {
+                setRun((n) => n + 1)
+                setSp({ vehicle_id: s.code, showcase: '1' })
+              }}
+            >
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden>
+                <path d="M4 2 14 8 4 14Z" />
+              </svg>
+              {s.name} <span>{s.code}</span>
+            </button>
+          ))}
+      </nav>
       {!activeVehicleId && panoramaState.loading ? (
         <div className="glass grid min-h-[420px] place-items-center text-[13px] text-ink-300">
           正在加载全车队车辆清单…
         </div>
-      ) : lifecycleState.error && !data ? (
+      ) : error && !data ? (
         <div className="glass grid min-h-[420px] place-items-center gap-3 p-10 text-center">
-          <p className="text-[15px] text-state-critical">{lifecycleState.error.message}</p>
-          <button type="button" onClick={() => lifecycleState.reload()} className="btn btn-ghost">
+          <p className="text-[15px] text-state-critical">{error.message}</p>
+          <button
+            type="button"
+            onClick={() => (activeVehicleId ? lifecycleState.reload() : panoramaState.reload())}
+            className="btn btn-ghost"
+          >
             重试加载
           </button>
         </div>
-      ) : !data || !assemblyHeat ? (
+      ) : !activeVehicleId ? (
+        <p className="p-8">当前没有可查看的车辆</p>
+      ) : !data ? (
         <div className="glass grid min-h-[420px] place-items-center text-[13px] text-ink-300">
           正在读取单车 3D 与全生命周期数据…
         </div>
       ) : (
-        <>
-          <div className="grid grid-cols-12 gap-5">
-            <div className="col-span-12 flex flex-col xl:col-span-7">
-              <VehicleStage3D
-                vehicleId={data.vehicle.vehicle_id}
-                vehicleType={data.vehicle.vehicle_type}
-                model3dKey={data.vehicle.model_3d_key}
-                isMotor={Boolean(data.vehicle.is_motor)}
-                assemblyHeat={assemblyHeat}
-                selectedAssembly={selectedAssembly}
-                orderHighlightAssemblies={orderHighlightAssemblies}
-                onSelectAssembly={handleSelectAssembly}
-              />
-            </div>
-
-            <div className="col-span-12 xl:col-span-5">
-              <LifecycleCards
-                data={data}
-                onUpdated={(msg) => {
-                  toast('success', msg)
-                  lifecycleState.reload()
-                  panoramaState.reload()
-                }}
-                onError={(msg) => toast('error', msg)}
-              />
-            </div>
-          </div>
-
-          <HistoryPanels
+        <VehicleWorkspace key={data.vehicle.vehicle_id + String(sample) + run} data={data} showcase={sample}>
+          <LifecycleCards
             data={data}
-            selectedAssembly={selectedAssembly}
-            selectedOrderId={selectedOrderId}
-            onSelectAssembly={handleSelectAssembly}
-            onSelectOrder={handleSelectOrder}
+            onUpdated={(msg) => {
+              toast('success', msg)
+              lifecycleState.reload()
+              panoramaState.reload()
+            }}
+            onError={(msg) => toast('error', msg)}
           />
-        </>
+        </VehicleWorkspace>
       )}
 
       <ToastStack items={toasts} />
